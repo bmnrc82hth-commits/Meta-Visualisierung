@@ -1,0 +1,137 @@
+<script type="text/javascript">
+titel ="C.M.I. 1";  
+image = "1.png";
+refreshtime = 60;
+RefreshLink ="";
+taPageVersion = 1;
+$('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
+var MTF_SW_ID = 'pos14';    // Feld Sommer/Winter
+var MTF_ALARM_ID = 'pos7';  // Feld Stoerung
+// MTF-BETRIEBSART-START
+// Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
+// Störung (falls vorhanden): "EIN" rot, "AUS" grün markiert.
+// Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
+var MTF_VERSION = 'MTF v6';
+function mtfMode(t){
+  t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
+  if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
+  if (/(^|[^a-z\u00e4\u00f6\u00fc])(aus|off)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'aus';
+  return '';
+}
+function mtfTextNodes(el){
+  var nodes = [], stack = [el];
+  while (stack.length) {
+    var n = stack.pop();
+    for (var c = n.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) nodes.push(c);
+      else if (c.nodeType === 1 && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE') stack.push(c);
+    }
+  }
+  return nodes;
+}
+function mtfBetriebsart(){
+  try {
+    var el = document.getElementById(MTF_SW_ID);
+    if (el) {
+      if (!document.getElementById('mtfjs') && el.parentNode) {
+        var tag = document.createElement('div');
+        tag.id = 'mtfjs'; tag.appendChild(document.createTextNode(MTF_VERSION));
+        el.parentNode.appendChild(tag);
+      }
+      var label = { ein: 'Winter', aus: 'Sommer' }, mode = { ein: 'winter', aus: 'sommer' };
+      var inputs = el.getElementsByTagName('input');
+      for (var i = 0; i < inputs.length; i++) {
+        var mi = mtfMode(inputs[i].value);
+        if (mi) { inputs[i].value = label[mi]; el.setAttribute('data-mode', mode[mi]); }
+      }
+      var nodes = mtfTextNodes(el);
+      for (var k = 0; k < nodes.length; k++) {
+        var m = mtfMode(nodes[k].nodeValue);
+        if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
+      }
+    }
+    var al = MTF_ALARM_ID ? document.getElementById(MTF_ALARM_ID) : null;
+    if (al) {
+      var s = mtfMode(al.textContent || al.innerText);
+      if (s) al.setAttribute('data-state', s);
+    }
+  } catch (e) {}
+}
+if (!window.mtfTimer) { window.mtfTimer = setInterval(mtfBetriebsart, 250); }
+mtfBetriebsart();
+// MTF-BETRIEBSART-END
+</script>
+<style type="text/css">
+/* ===== MTF Visualisierung - Meta Cube (3 Waermepumpen) ===== */
+body{background:rgb(13,24,40);}
+#values{width:1024px; height:768px;}
+#values div{box-sizing:border-box; font-family:"Segoe UI", Roboto, "DejaVu Sans", Arial, sans-serif; white-space:nowrap;}
+#values a{color:inherit; text-decoration:none;}
+
+/* Karten (Hintergrundflaechen) */
+.card{position:absolute; border-radius:18px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10); box-shadow:0 10px 28px rgba(0,0,0,0.28);}
+#card1{left:20px;  top:104px; width:482px; height:170px;}
+#card2{left:20px;  top:290px; width:482px; height:130px;}
+#card3{left:20px;  top:436px; width:482px; height:150px; border-top:4px solid rgb(47,143,224);}
+#card4{left:20px;  top:602px; width:482px; height:150px; border-top:4px solid rgb(255,106,43);}
+#card5{left:522px; top:104px; width:482px; height:150px;}
+#card6{left:522px; top:270px; width:482px; height:150px;}
+#card7{left:522px; top:436px; width:482px; height:150px;}
+#card8{left:522px; top:602px; width:482px; height:150px;}
+
+/* senkrechte Trennlinien in den Waermepumpen-Karten */
+.vsep{position:absolute; left:762px; width:1px; height:74px; background:rgba(255,255,255,0.10);}
+#vsep1{top:160px;}
+#vsep2{top:326px;}
+#vsep3{top:492px;}
+
+/* Ueberschriften der Karten */
+#pos13, #pos15, #pos18, #pos16, #pos9, #pos10, #pos11, #pos8{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos13, #pos13 a{left:44px; top:122px;}
+#pos15, #pos15 a{left:44px; top:308px;}
+#pos18, #pos18 a{left:44px; top:456px; color:rgb(120,190,255);}
+#pos16, #pos16 a{left:44px; top:622px; color:rgb(255,160,110);}
+#pos9,  #pos9 a {left:546px; top:122px;}
+#pos10, #pos10 a{left:546px; top:288px;}
+#pos11, #pos11 a{left:546px; top:454px;}
+#pos8,  #pos8 a {left:546px; top:622px;}
+
+/* kleine Beschriftungen Ruecklauf / Vorlauf */
+.sub{position:absolute; font-size:15px; color:rgb(200,214,228);}
+#subR1{left:546px; top:162px;} #subV1{left:782px; top:162px;}
+#subR2{left:546px; top:328px;} #subV2{left:782px; top:328px;}
+#subR3{left:546px; top:494px;} #subV3{left:782px; top:494px;}
+
+/* ===== Kopfzeile ===== */
+#hallname{position:absolute; top:20px; left:530px; transform:translateX(-50%); font-size:32px; font-weight:700; color:rgb(255,255,255); letter-spacing:0.5px;}
+#pos0{position:absolute; top:22px; left:840px; width:164px; height:42px; line-height:40px; text-align:center; font-size:22px; font-weight:600; color:rgb(255,255,255); background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.18); border-radius:21px;}
+
+/* ===== Raumtemperatur ===== */
+#pos12{position:absolute; top:150px; left:44px; width:434px; font-size:72px; font-weight:700; color:rgb(255,255,255); line-height:96px;}
+
+/* ===== Waermepumpen: Ruecklauf links, Vorlauf rechts ===== */
+#pos1, #pos2, #pos3, #pos4, #pos5, #pos6{position:absolute; width:210px; font-size:38px; font-weight:700; color:rgb(255,255,255); line-height:50px;}
+#pos2{left:546px; top:184px;} #pos1{left:782px; top:184px;}
+#pos4{left:546px; top:350px;} #pos3{left:782px; top:350px;}
+#pos6{left:546px; top:516px;} #pos5{left:782px; top:516px;}
+
+/* ===== Stoerung ===== */
+#pos7{position:absolute; top:664px; left:546px; width:434px; height:62px; line-height:58px; font-size:30px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:31px; border:2px solid rgba(255,255,255,0.25);}
+#pos7[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
+#pos7[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
+
+/* ===== Einstellbare Werte (Klick oeffnet Eingabe) ===== */
+#pos14, #pos17, #pos19, #pos20, #pos21{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}
+#pos14:hover, #pos17:hover, #pos19:hover, #pos20:hover, #pos21:hover{background:rgba(255,255,255,0.16);}
+#pos14:after, #pos17:after, #pos19:after, #pos20:after, #pos21:after{content:"\270E"; position:absolute; right:14px; top:0; font-size:20px; opacity:0.6;}
+#pos14{top:342px; left:44px; width:434px; border-color:rgb(245,176,61);}
+#pos19{top:500px; left:44px;  width:210px; border-color:rgb(47,143,224);}
+#pos20{top:500px; left:268px; width:210px; border-color:rgb(47,143,224);}
+#pos17{top:666px; left:44px;  width:210px; border-color:rgb(255,106,43);}
+#pos21{top:666px; left:268px; width:210px; border-color:rgb(255,106,43);}
+#pos14[data-mode="winter"]{border-color:rgb(120,190,255);}
+#pos14[data-mode="winter"]:before{content:"\2744"; margin-right:12px;}
+#pos14[data-mode="sommer"]{border-color:rgb(245,176,61);}
+#pos14[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
+#mtfjs{position:absolute; left:904px; top:752px; width:100px; text-align:right; font-size:11px; color:rgba(255,255,255,0.35);}
+</style>

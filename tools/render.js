@@ -1,57 +1,69 @@
-// Erzeugt cmi/1.png (Hintergrund mit MTF-Logo) und vorschau.png (Vorschau mit Beispielwerten).
-// Aufruf:  node tools/render.js
-// Echtes Logo: als tools/mtf_logo.png ablegen.
+// Erzeugt für jede Halle in hallen/<name>/:
+//   1.png        Hintergrund mit MTF-Logo
+//   vorschau.png Vorschau mit Beispielwerten (aus beispielwerte.json)
+// und im Hauptordner die ZIP-Datei MTF_<Halle>_CMI.zip mit den vier C.M.I.-Dateien.
+// Aufruf:  node tools/render.js            (alle Hallen)
+//          node tools/render.js meta-hall  (nur eine Halle)
+// Logo: tools/mtf_logo.png
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const tools = path.join(root, 'tools');
-const cmi = path.join(root, 'cmi');
+const hallenDir = path.join(root, 'hallen');
 
 const logoFile = ['mtf_logo.png', 'mtf_logo.jpg']
   .map(f => path.join(tools, f)).find(f => fs.existsSync(f));
-const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(logoFile)];
+const mime = { '.png': 'image/png', '.jpg': 'image/jpeg' }[path.extname(logoFile)];
 const logoSrc = `data:${mime};base64,${fs.readFileSync(logoFile).toString('base64')}`;
 
-// Beispielwerte für die Vorschau (Reihenfolge wie die "c o c"-Zeilen in 1.cgi)
-const sample = {
-  '10020502091': '14:35', '10120502091': '48,2 °C',
-  '10927502091': '35,0 °C', '10A27502091': '30,5 °C',
-  '10B27502091': '18,0 °C', '10C27502091': '22,0 °C',
-  '10324142091': process.env.SW || 'EIN', '10424142091': 'AUS', '10624142091': '26,0 °C',
-  '10524142091': 'EIN', '10724142091': '21,0 °C', '1012D012091': '21,8 °C',
-};
-
-function cgiToHtml(cgi) {
+function cgiToHtml(cgi, sample) {
   return cgi.split(/\r?\n/).map(l => {
     if (l.startsWith('t ')) return l.slice(2);
-    if (l.startsWith('c o c ')) { const k = l.slice(6).trim(); return sample[k] ?? k; }
+    if (l.startsWith('c o c ')) { const k = l.slice(6).trim(); return sample[k] ?? '--'; }
     return '';
   }).join('\n');
 }
 
 (async () => {
+  const only = process.argv[2];
+  const hallen = fs.readdirSync(hallenDir)
+    .filter(h => fs.existsSync(path.join(hallenDir, h, '1.cgi')))
+    .filter(h => !only || h === only);
+
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
 
-  // 1) Hintergrund
+  // Hintergrund einmal rendern
   const bg = fs.readFileSync(path.join(tools, 'background.html'), 'utf8').replace('LOGO_SRC', logoSrc);
   await page.setContent(bg, { waitUntil: 'load' });
-  await page.screenshot({ path: path.join(cmi, '1.png') });
+  const bgPng = await page.screenshot();
 
-  // 2) Vorschau (simuliert die C.M.I.-Seite)
-  const html = fs.readFileSync(path.join(cmi, '1.html'), 'utf8');
-  const style = html.match(/<style[\s\S]*<\/style>/)[0];
-  const body = cgiToHtml(fs.readFileSync(path.join(cmi, '1.cgi'), 'utf8'));
-  const png = fs.readFileSync(path.join(cmi, '1.png')).toString('base64');
-  await page.setContent(`<!doctype html><html><head><meta charset="utf-8">${style}
-    <style>body{margin:0}#values{position:relative;background:url(data:image/png;base64,${png}) no-repeat}</style>
-    </head><body><div id="values">${body}</div></body></html>`, { waitUntil: 'load' });
-  const mtfJs = html.match(/\/\/ MTF-BETRIEBSART-START([\s\S]*?)\/\/ MTF-BETRIEBSART-END/);
-  if (mtfJs) await page.evaluate(mtfJs[1] + '; mtfBetriebsart();');
-  await page.screenshot({ path: path.join(root, process.env.OUT || 'vorschau.png') });
+  for (const h of hallen) {
+    const dir = path.join(hallenDir, h);
+    fs.writeFileSync(path.join(dir, '1.png'), bgPng);
 
+    const sampleFile = path.join(dir, 'beispielwerte.json');
+    const sample = fs.existsSync(sampleFile) ? JSON.parse(fs.readFileSync(sampleFile, 'utf8')) : {};
+    const html = fs.readFileSync(path.join(dir, '1.html'), 'utf8');
+    const style = html.match(/<style[\s\S]*<\/style>/)[0];
+    const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]
+      .replace(/^\s*\$\(.*$/m, '');                     // jQuery-Zeile (nur auf dem C.M.I.)
+    const body = cgiToHtml(fs.readFileSync(path.join(dir, '1.cgi'), 'utf8'), sample);
+    await page.setContent(`<!doctype html><html><head><meta charset="utf-8">${style}
+      <style>body{margin:0}#values{position:relative;background:url(data:image/png;base64,${bgPng.toString('base64')}) no-repeat}</style>
+      </head><body><div id="values">${body}</div></body></html>`, { waitUntil: 'load' });
+    await page.addScriptTag({ content: script });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(dir, process.env.OUT || 'vorschau.png') });
+
+    const name = h.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('_');
+    const zip = path.join(root, `MTF_${name}_CMI.zip`);
+    if (fs.existsSync(zip)) fs.unlinkSync(zip);
+    execFileSync('zip', ['-q', '-j', '-X', zip, ...['1.html', '1.cgi', '1.png', 'config.tas'].map(f => path.join(dir, f))]);
+    console.log(`OK: ${h} -> vorschau.png, 1.png, ${path.basename(zip)}`);
+  }
   await browser.close();
-  console.log('OK: cmi/1.png und vorschau.png erzeugt (Logo: ' + path.basename(logoFile) + ')');
 })();
