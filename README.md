@@ -1,36 +1,46 @@
 # Meta-Visualisierung
-Visualisierung und Regelungssimulation für Heizungssysteme („Meta Visualisierung“) – C.M.I.-Webseite (Technische Alternative) im MTF-Design.
+Visualisierung und Regelungssimulation für Heizungssysteme („Meta Visualisierung“) – C.M.I.-Webseiten (Technische Alternative) im MTF-Design.
 
-![Vorschau](vorschau.png)
+## Hallen
+| Halle | Wärmepumpen | Vorschau | Download |
+|---|---|---|---|
+| Meta Art 1 | 2 | ![Meta Art 1](hallen/meta-art-1/vorschau.png) | `MTF_Meta_Art_1_CMI.zip` |
+| Meta Hall | 3 | ![Meta Hall](hallen/meta-hall/vorschau.png) | `MTF_Meta_Hall_CMI.zip` |
+
+**Schnellstart:** Die ZIP-Datei der Halle herunterladen, entpacken und die vier Dateien (`1.html`, `1.cgi`, `1.png`, `config.tas`) auf dem C.M.I. dieser Halle an derselben Stelle wie die alten ersetzen. Danach die Seite mit Strg+F5 neu laden.
 
 ## Ordner
 | Ordner | Inhalt |
 |---|---|
-| `cmi/` | Dateien für das C.M.I.: `1.html`, `1.cgi`, `1.png`, `config.tas` |
-| `original/` | Ursprüngliche Dateien (zum Vergleich / Zurücksetzen) |
+| `hallen/<halle>/` | Dateien für das C.M.I. der Halle, `vorschau.png`, `beispielwerte.json` (nur für die Vorschau) |
+| `hallen/<halle>/original/` | Ursprüngliche Dateien der Halle (zum Vergleich / Zurücksetzen) |
 | `tools/` | Hintergrund-Vorlage, MTF-Logo, Render-Skript |
 | `docs/` | Bilder für diese Beschreibung |
 
-**Schnellstart:** `MTF_Visualisierung_CMI.zip` herunterladen, entpacken und die vier Dateien auf dem C.M.I. an derselben Stelle wie die alten ersetzen.
-
 ## Funktion
-Alle Werte (`c o c …`-Zeilen), die einstellbaren Felder (`class="changex2"` + `adresse`) und `config.tas` sind unverändert.
+Alle Werte (`c o c …`-Zeilen), die einstellbaren Felder (`class="changex2"` + `adresse`) und `config.tas` sind gegenüber den Originaldateien unverändert.
 Die einstellbaren Felder haben einen farbigen Rahmen und ein ✎-Symbol – ein Klick öffnet wie bisher die Eingabe.
 
 ### Sommer / Winter
 Der Eingangsparameter wird als Betriebsart angezeigt: **EIN → ❄ Winter** (blauer Rahmen), **AUS → ☀ Sommer** (gelber Rahmen).
-Das erledigt ein kleines Skript in `cmi/1.html` (Abschnitt `MTF-BETRIEBSART`); es ändert nur die Anzeige, nicht den Wert im Regler.
+Das erledigt ein kleines Skript in `1.html` (Abschnitt `MTF-BETRIEBSART`); es ändert nur die Anzeige, nicht den Wert im Regler.
+Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
+### Störung (Meta Hall)
+**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
+
+### Versionskennung
+Unten rechts steht klein z. B. „MTF v6“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
+
+## Neue Halle hinzufügen
+1. Ordner `hallen/<name>/` anlegen, Originaldateien nach `hallen/<name>/original/` kopieren.
+2. `1.html` und `1.cgi` einer Halle mit gleich vielen Wärmepumpen als Vorlage nehmen und die `c o c`-Zeilen, `adresse`-Werte und `config.tas` aus dem Original übernehmen.
+3. `node tools/render.js` ausführen – erzeugt `1.png`, `vorschau.png` und die ZIP-Datei.
+
 ## MTF-Logo tauschen
-Das Logo liegt in `tools/mtf_logo.png`. Zum Tauschen die Datei ersetzen und ausführen:
-
-```
-node tools/render.js
-```
-
-Das erzeugt `cmi/1.png` (Hintergrund mit Logo) und `vorschau.png` neu. Danach die ZIP-Datei neu packen.
+Das Logo liegt in `tools/mtf_logo.png`. Datei ersetzen und `node tools/render.js` ausführen – Hintergründe, Vorschauen und ZIP-Dateien aller Hallen werden neu erzeugt.
 
 ## Beschriftungen ändern
-Die Beschriftungen stehen als Text in `cmi/1.cgi` (z. B. `Wärmepumpe 1`, `Vorlauftemperatur`) und können direkt angepasst werden.
+Die Beschriftungen stehen als Text in `hallen/<halle>/1.cgi` (z. B. `Wärmepumpe 1`, `Vorlauftemperatur`) und können direkt angepasst werden.

@@ -5,44 +5,55 @@ refreshtime = 60;
 RefreshLink ="";
 taPageVersion = 1;
 $('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
+var MTF_SW_ID = 'pos5';   // Feld Sommer/Winter
+var MTF_ALARM_ID = '';      // kein Störungsfeld
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
-// Ändert nur die Anzeige. Unten rechts erscheint "MTF v5", wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v5';
+// Störung (falls vorhanden): "EIN" rot, "AUS" grün markiert.
+// Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
+var MTF_VERSION = 'MTF v6';
 function mtfMode(t){
-  t = String(t || '').replace(/[\s ]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
-  if (/(^|[^a-zäöü])(ein|an|on)([^a-zäöü]|$)/.test(t)) return 'winter';
-  if (/(^|[^a-zäöü])(aus|off)([^a-zäöü]|$)/.test(t)) return 'sommer';
+  t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
+  if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
+  if (/(^|[^a-z\u00e4\u00f6\u00fc])(aus|off)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'aus';
   return '';
+}
+function mtfTextNodes(el){
+  var nodes = [], stack = [el];
+  while (stack.length) {
+    var n = stack.pop();
+    for (var c = n.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) nodes.push(c);
+      else if (c.nodeType === 1 && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE') stack.push(c);
+    }
+  }
+  return nodes;
 }
 function mtfBetriebsart(){
   try {
-    var el = document.getElementById('pos5');
-    if (!el) return;
-    if (!document.getElementById('mtfjs') && el.parentNode) {
-      var tag = document.createElement('div');
-      tag.id = 'mtfjs'; tag.appendChild(document.createTextNode(MTF_VERSION));
-      el.parentNode.appendChild(tag);
-    }
-    var label = { winter: 'Winter', sommer: 'Sommer' };
-    // Eingabefelder (falls das C.M.I. den Wert so darstellt)
-    var inputs = el.getElementsByTagName('input');
-    for (var i = 0; i < inputs.length; i++) {
-      var mi = mtfMode(inputs[i].value);
-      if (mi) { inputs[i].value = label[mi]; el.setAttribute('data-mode', mi); }
-    }
-    // Textknoten ersetzen, Unterelemente bleiben erhalten
-    var nodes = [], stack = [el];
-    while (stack.length) {
-      var n = stack.pop();
-      for (var c = n.firstChild; c; c = c.nextSibling) {
-        if (c.nodeType === 3) nodes.push(c);
-        else if (c.nodeType === 1 && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE') stack.push(c);
+    var el = document.getElementById(MTF_SW_ID);
+    if (el) {
+      if (!document.getElementById('mtfjs') && el.parentNode) {
+        var tag = document.createElement('div');
+        tag.id = 'mtfjs'; tag.appendChild(document.createTextNode(MTF_VERSION));
+        el.parentNode.appendChild(tag);
+      }
+      var label = { ein: 'Winter', aus: 'Sommer' }, mode = { ein: 'winter', aus: 'sommer' };
+      var inputs = el.getElementsByTagName('input');
+      for (var i = 0; i < inputs.length; i++) {
+        var mi = mtfMode(inputs[i].value);
+        if (mi) { inputs[i].value = label[mi]; el.setAttribute('data-mode', mode[mi]); }
+      }
+      var nodes = mtfTextNodes(el);
+      for (var k = 0; k < nodes.length; k++) {
+        var m = mtfMode(nodes[k].nodeValue);
+        if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
       }
     }
-    for (var k = 0; k < nodes.length; k++) {
-      var m = mtfMode(nodes[k].nodeValue);
-      if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', m); }
+    var al = MTF_ALARM_ID ? document.getElementById(MTF_ALARM_ID) : null;
+    if (al) {
+      var s = mtfMode(al.textContent || al.innerText);
+      if (s) al.setAttribute('data-state', s);
     }
   } catch (e) {}
 }
