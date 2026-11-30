@@ -8,6 +8,7 @@ Visualisierung und Regelungssimulation für Heizungssysteme („Meta Visualisier
 | Meta Art 2 | 2 | ![Meta Art 2](hallen/meta-art-2/vorschau.png) | `MTF_Meta_Art_2_CMI.zip` |
 | Meta Hall | 3 | ![Meta Hall](hallen/meta-hall/vorschau.png) | `MTF_Meta_Hall_CMI.zip` |
 | Meta Cube | 3 | ![Meta Cube](hallen/meta-cube/vorschau.png) | `MTF_Meta_Cube_CMI.zip` |
+| Meta Wagenwerk | 2 | ![Meta Wagenwerk](hallen/meta-wagenwerk/vorschau.png) | `MTF_Meta_Wagenwerk_CMI.zip` |
 
 **Schnellstart:** Die ZIP-Datei der Halle herunterladen, entpacken und die vier Dateien (`1.html`, `1.cgi`, `1.png`, `config.tas`) auf dem C.M.I. dieser Halle an derselben Stelle wie die alten ersetzen. Danach die Seite mit Strg+F5 neu laden.
 
@@ -30,7 +31,7 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
-### Störung (Meta Art 2, Meta Hall, Meta Cube)
+### Störung (Meta Art 2, Meta Hall, Meta Cube, Meta Wagenwerk)
 **EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
 
 ### Versionskennung
