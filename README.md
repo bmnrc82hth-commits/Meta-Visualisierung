@@ -5,6 +5,7 @@ Visualisierung und Regelungssimulation für Heizungssysteme („Meta Visualisier
 | Halle | Wärmepumpen | Vorschau | Download |
 |---|---|---|---|
 | Meta Art 1 | 2 | ![Meta Art 1](hallen/meta-art-1/vorschau.png) | `MTF_Meta_Art_1_CMI.zip` |
+| Meta Art 2 | 2 | ![Meta Art 2](hallen/meta-art-2/vorschau.png) | `MTF_Meta_Art_2_CMI.zip` |
 | Meta Hall | 3 | ![Meta Hall](hallen/meta-hall/vorschau.png) | `MTF_Meta_Hall_CMI.zip` |
 | Meta Cube | 3 | ![Meta Cube](hallen/meta-cube/vorschau.png) | `MTF_Meta_Cube_CMI.zip` |
 
@@ -29,7 +30,7 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
-### Störung (Meta Hall, Meta Cube)
+### Störung (Meta Art 2, Meta Hall, Meta Cube)
 **EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
 
 ### Versionskennung
