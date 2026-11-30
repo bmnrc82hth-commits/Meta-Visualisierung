@@ -31,7 +31,7 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
-### Störung (Meta Art 2, Meta Hall, Meta Cube, Meta Wagenwerk)
+### Störung (alle Hallen)
 **EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
 
 ### Versionskennung
