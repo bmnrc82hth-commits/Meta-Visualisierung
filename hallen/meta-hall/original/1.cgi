@@ -59,7 +59,7 @@ t <div id="pos19" >
 c o c 1022D012091
 t </div>
 t <div id="pos20" >
-t Störung
+t Störung WP 1
 t </div>
 t <div id="pos21" >
 t Wärmepumpe 1
@@ -69,5 +69,17 @@ t Wärmepumpe 2
 t </div>
 t <div id="pos23" >
 t Wärmepumpe 3
+t </div>
+t <div id="pos24" >
+c o c 1032D012091
+t </div>
+t <div id="pos25" >
+t Störung WP 2
+t </div>
+t <div id="pos26" >
+t Störung WP 3
+t </div>
+t <div id="pos27" >
+c o c 1042D012091
 t </div>
 .

@@ -1,17 +1,17 @@
 <script type="text/javascript">
-titel ="C.M.I. 1";  
+titel ="Metahall";  
 image = "1.png";
 refreshtime = 60;
 RefreshLink ="";
 taPageVersion = 1;
 $('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
-var MTF_SW_ID = 'pos7';     // Feld Sommer/Winter
-var MTF_ALARM_ID = 'pos19'; // Feld Stoerung
+var MTF_SW_ID = 'pos7';                         // Feld Sommer/Winter
+var MTF_ALARM_ID = ['pos19', 'pos24', 'pos27']; // Stoerung WP 1, WP 2, WP 3
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
-// Störung (falls vorhanden): "EIN" rot, "AUS" grün markiert.
+// Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert.
 // Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v6';
+var MTF_VERSION = 'MTF v7';
 function mtfMode(t){
   t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
   if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
@@ -50,8 +50,10 @@ function mtfBetriebsart(){
         if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
       }
     }
-    var al = MTF_ALARM_ID ? document.getElementById(MTF_ALARM_ID) : null;
-    if (al) {
+    var ids = [].concat(MTF_ALARM_ID || []);   // ein Feld oder eine Liste von Feldern
+    for (var a = 0; a < ids.length; a++) {
+      var al = ids[a] ? document.getElementById(ids[a]) : null;
+      if (!al) continue;
       var s = mtfMode(al.textContent || al.innerText);
       if (s) al.setAttribute('data-state', s);
     }
@@ -62,7 +64,7 @@ mtfBetriebsart();
 // MTF-BETRIEBSART-END
 </script>
 <style type="text/css">
-/* ===== MTF Visualisierung - Meta Hall (3 Waermepumpen) ===== */
+/* ===== MTF Visualisierung - Meta Hall (3 Waermepumpen, Stoerung je Waermepumpe) ===== */
 body{background:rgb(13,24,40);}
 #values{width:1024px; height:768px;}
 #values div{box-sizing:border-box; font-family:"Segoe UI", Roboto, "DejaVu Sans", Arial, sans-serif; white-space:nowrap;}
@@ -74,35 +76,33 @@ body{background:rgb(13,24,40);}
 #card2{left:20px;  top:290px; width:482px; height:130px;}
 #card3{left:20px;  top:436px; width:482px; height:150px; border-top:4px solid rgb(47,143,224);}
 #card4{left:20px;  top:602px; width:482px; height:150px; border-top:4px solid rgb(255,106,43);}
-#card5{left:522px; top:104px; width:482px; height:128px;}
-#card6{left:522px; top:244px; width:482px; height:128px;}
-#card7{left:522px; top:384px; width:482px; height:128px;}
-#card8{left:522px; top:524px; width:482px; height:108px;}
-#card9{left:522px; top:644px; width:482px; height:108px;}
+#card5{left:522px; top:104px; width:482px; height:150px;}
+#card6{left:522px; top:270px; width:482px; height:150px;}
+#card7{left:522px; top:436px; width:482px; height:150px;}
+#card8{left:522px; top:602px; width:482px; height:150px;}
 
 /* senkrechte Trennlinien in den Waermepumpen-Karten */
-.vsep{position:absolute; left:762px; width:1px; height:64px; background:rgba(255,255,255,0.10);}
-#vsep1{top:152px;}
-#vsep2{top:292px;}
-#vsep3{top:432px;}
+.vsep{position:absolute; left:762px; width:1px; height:74px; background:rgba(255,255,255,0.10);}
+#vsep1{top:160px;}
+#vsep2{top:326px;}
+#vsep3{top:492px;}
 
 /* Ueberschriften der Karten */
-#pos18, #pos8, #pos11, #pos9, #pos21, #pos22, #pos23, #pos16, #pos20{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos18, #pos8, #pos11, #pos9, #pos21, #pos22, #pos23, #pos16{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
 #pos18, #pos18 a{left:44px; top:122px;}
 #pos8,  #pos8 a {left:44px; top:308px;}
 #pos11, #pos11 a{left:44px; top:456px; color:rgb(120,190,255);}
 #pos9,  #pos9 a {left:44px; top:622px; color:rgb(255,160,110);}
-#pos21, #pos21 a{left:546px; top:120px;}
-#pos22, #pos22 a{left:546px; top:260px;}
-#pos23, #pos23 a{left:546px; top:400px;}
-#pos16, #pos16 a{left:546px; top:542px;}
-#pos20, #pos20 a{left:546px; top:662px;}
+#pos21, #pos21 a{left:546px; top:122px;}
+#pos22, #pos22 a{left:546px; top:288px;}
+#pos23, #pos23 a{left:546px; top:454px;}
+#pos16, #pos16 a{left:546px; top:622px;}
 
 /* kleine Beschriftungen Ruecklauf / Vorlauf */
 .sub{position:absolute; font-size:15px; color:rgb(200,214,228);}
-#subR1{left:546px; top:154px;} #subV1{left:782px; top:154px;}
-#subR2{left:546px; top:294px;} #subV2{left:782px; top:294px;}
-#subR3{left:546px; top:434px;} #subV3{left:782px; top:434px;}
+#subR1{left:546px; top:162px;} #subV1{left:782px; top:162px;}
+#subR2{left:546px; top:328px;} #subV2{left:782px; top:328px;}
+#subR3{left:546px; top:494px;} #subV3{left:782px; top:494px;}
 
 /* ===== Kopfzeile ===== */
 #hallname{position:absolute; top:20px; left:530px; transform:translateX(-50%); font-size:32px; font-weight:700; color:rgb(255,255,255); letter-spacing:0.5px;}
@@ -112,17 +112,21 @@ body{background:rgb(13,24,40);}
 #pos17{position:absolute; top:150px; left:44px; width:434px; font-size:72px; font-weight:700; color:rgb(255,255,255); line-height:96px;}
 
 /* ===== Waermepumpen: Ruecklauf links, Vorlauf rechts ===== */
-#pos1, #pos2, #pos3, #pos4, #pos5, #pos6{position:absolute; width:210px; font-size:34px; font-weight:700; color:rgb(255,255,255); line-height:44px;}
-#pos2{left:546px; top:174px;} #pos1{left:782px; top:174px;}
-#pos4{left:546px; top:314px;} #pos3{left:782px; top:314px;}
-#pos6{left:546px; top:454px;} #pos5{left:782px; top:454px;}
+#pos1, #pos2, #pos3, #pos4, #pos5, #pos6{position:absolute; width:210px; font-size:38px; font-weight:700; color:rgb(255,255,255); line-height:50px;}
+#pos2{left:546px; top:184px;} #pos1{left:782px; top:184px;}
+#pos4{left:546px; top:350px;} #pos3{left:782px; top:350px;}
+#pos6{left:546px; top:516px;} #pos5{left:782px; top:516px;}
 
-/* ===== Heizkreis Vorlauf / Stoerung ===== */
-#pos15, #pos19{position:absolute; left:700px; width:280px; text-align:right; font-size:38px; font-weight:700; color:rgb(255,255,255); line-height:52px;}
-#pos15{top:566px;}
-#pos19{top:686px; left:780px; width:200px; height:48px; line-height:44px; font-size:28px; text-align:center; border-radius:24px; border:2px solid rgba(255,255,255,0.25);}
-#pos19[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
-#pos19[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
+/* ===== Stoerung je Waermepumpe (oben rechts in der Karte) ===== */
+#pos20, #pos25, #pos26{position:absolute; left:760px; width:120px; text-align:right; font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos20{top:123px;} #pos25{top:289px;} #pos26{top:455px;}
+#pos19, #pos24, #pos27{position:absolute; left:890px; width:90px; height:30px; line-height:26px; font-size:16px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:15px; border:2px solid rgba(255,255,255,0.25);}
+#pos19{top:116px;} #pos24{top:282px;} #pos27{top:448px;}
+#pos19[data-state="ein"], #pos24[data-state="ein"], #pos27[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
+#pos19[data-state="aus"], #pos24[data-state="aus"], #pos27[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
+
+/* ===== Heizkreis Vorlauf ===== */
+#pos15{position:absolute; top:650px; left:546px; width:434px; font-size:56px; font-weight:700; color:rgb(255,255,255); line-height:76px;}
 
 /* ===== Einstellbare Werte (Klick oeffnet Eingabe) ===== */
 #pos7, #pos10, #pos12, #pos13, #pos14{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}

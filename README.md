@@ -32,7 +32,7 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 ![Sommer/Winter](docs/sommer_winter.png)
 
 ### Störung (alle Hallen)
-**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
+**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`). In der Meta Hall gibt es eine Störungsanzeige je Wärmepumpe (`MTF_ALARM_ID` als Liste).
 
 ### Versionskennung
 Unten rechts steht klein z. B. „MTF v6“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
