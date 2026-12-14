@@ -31,11 +31,18 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
+### Saison: nur Heizen oder nur Kühlen
+Je nach Betriebsart blendet das Skript eine Karte aus: **Winter → nur „Heizen EIN“**, **Sommer → nur „Kühlen EIN“**.
+Die verbleibende Karte rückt nach oben und wird größer. Die ausgeblendeten Werte gelten im Regler weiter, sie sind nur nicht sichtbar.
+Läuft das Skript nicht (keine Versionskennung unten rechts), bleiben beide Karten sichtbar.
+
+![Winter / Sommer](docs/saison.png)
+
 ### Störung (alle Hallen)
 **EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`). In der Meta Hall gibt es eine Störungsanzeige je Wärmepumpe (`MTF_ALARM_ID` als Liste).
 
 ### Versionskennung
-Unten rechts steht klein z. B. „MTF v6“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
+Unten rechts steht klein z. B. „MTF v8“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
 
 ## Neue Halle hinzufügen
 1. Ordner `hallen/<name>/` anlegen, Originaldateien nach `hallen/<name>/original/` kopieren.

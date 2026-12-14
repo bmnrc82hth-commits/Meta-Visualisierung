@@ -9,9 +9,10 @@ var MTF_SW_ID = 'pos8';     // Feld Sommer/Winter
 var MTF_ALARM_ID = 'pos5';  // Feld Stoerung
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
-// Störung (falls vorhanden): "EIN" rot, "AUS" grün markiert.
+// Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
+// Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert.
 // Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v6';
+var MTF_VERSION = 'MTF v8';
 function mtfMode(t){
   t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
   if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
@@ -50,8 +51,16 @@ function mtfBetriebsart(){
         if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
       }
     }
-    var al = MTF_ALARM_ID ? document.getElementById(MTF_ALARM_ID) : null;
-    if (al) {
+    // Betriebsart an die Seite weitergeben: Winter zeigt nur Heizen, Sommer nur Kuehlen
+    var sw = document.getElementById(MTF_SW_ID);
+    if (sw && sw.parentNode) {
+      var dm = sw.getAttribute('data-mode');
+      if (dm && sw.parentNode.getAttribute('data-mtf-mode') !== dm) sw.parentNode.setAttribute('data-mtf-mode', dm);
+    }
+    var ids = [].concat(MTF_ALARM_ID || []);   // ein Feld oder eine Liste von Feldern
+    for (var a = 0; a < ids.length; a++) {
+      var al = ids[a] ? document.getElementById(ids[a]) : null;
+      if (!al) continue;
       var s = mtfMode(al.textContent || al.innerText);
       if (s) al.setAttribute('data-state', s);
     }
@@ -134,4 +143,13 @@ body{background:rgb(13,24,40);}
 #pos8[data-mode="sommer"]{border-color:rgb(245,176,61);}
 #pos8[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
 #mtfjs{position:absolute; left:904px; top:752px; width:100px; text-align:right; font-size:11px; color:rgba(255,255,255,0.35);}
+
+/* ===== Saison: Winter nur Heizen, Sommer nur Kuehlen (setzt das Skript) ===== */
+#values[data-mtf-mode="winter"] #card3, #values[data-mtf-mode="winter"] #pos3, #values[data-mtf-mode="winter"] #pos9, #values[data-mtf-mode="winter"] #pos11{display:none;}
+#values[data-mtf-mode="sommer"] #card4, #values[data-mtf-mode="sommer"] #pos2, #values[data-mtf-mode="sommer"] #pos10, #values[data-mtf-mode="sommer"] #pos12{display:none;}
+#values[data-mtf-mode="winter"] #card4{top:436px; height:316px;}
+#values[data-mtf-mode="winter"] #pos2{top:456px;}
+#values[data-mtf-mode="sommer"] #card3{height:316px;}
+#values[data-mtf-mode="winter"] #pos10, #values[data-mtf-mode="winter"] #pos12, #values[data-mtf-mode="sommer"] #pos9, #values[data-mtf-mode="sommer"] #pos11{top:556px; height:96px; line-height:92px; font-size:36px;}
+#values[data-mtf-mode="winter"] #pos10:after, #values[data-mtf-mode="winter"] #pos12:after, #values[data-mtf-mode="sommer"] #pos9:after, #values[data-mtf-mode="sommer"] #pos11:after{font-size:24px;}
 </style>

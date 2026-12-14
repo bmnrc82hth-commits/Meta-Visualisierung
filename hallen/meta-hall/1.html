@@ -9,9 +9,10 @@ var MTF_SW_ID = 'pos7';                         // Feld Sommer/Winter
 var MTF_ALARM_ID = ['pos19', 'pos24', 'pos27']; // Stoerung WP 1, WP 2, WP 3
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
+// Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
 // Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert.
 // Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v7';
+var MTF_VERSION = 'MTF v8';
 function mtfMode(t){
   t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
   if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
@@ -49,6 +50,12 @@ function mtfBetriebsart(){
         var m = mtfMode(nodes[k].nodeValue);
         if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
       }
+    }
+    // Betriebsart an die Seite weitergeben: Winter zeigt nur Heizen, Sommer nur Kuehlen
+    var sw = document.getElementById(MTF_SW_ID);
+    if (sw && sw.parentNode) {
+      var dm = sw.getAttribute('data-mode');
+      if (dm && sw.parentNode.getAttribute('data-mtf-mode') !== dm) sw.parentNode.setAttribute('data-mtf-mode', dm);
     }
     var ids = [].concat(MTF_ALARM_ID || []);   // ein Feld oder eine Liste von Feldern
     for (var a = 0; a < ids.length; a++) {
@@ -142,4 +149,13 @@ body{background:rgb(13,24,40);}
 #pos7[data-mode="sommer"]{border-color:rgb(245,176,61);}
 #pos7[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
 #mtfjs{position:absolute; left:904px; top:752px; width:100px; text-align:right; font-size:11px; color:rgba(255,255,255,0.35);}
+
+/* ===== Saison: Winter nur Heizen, Sommer nur Kuehlen (setzt das Skript) ===== */
+#values[data-mtf-mode="winter"] #card3, #values[data-mtf-mode="winter"] #pos11, #values[data-mtf-mode="winter"] #pos12, #values[data-mtf-mode="winter"] #pos13{display:none;}
+#values[data-mtf-mode="sommer"] #card4, #values[data-mtf-mode="sommer"] #pos9, #values[data-mtf-mode="sommer"] #pos10, #values[data-mtf-mode="sommer"] #pos14{display:none;}
+#values[data-mtf-mode="winter"] #card4{top:436px; height:316px;}
+#values[data-mtf-mode="winter"] #pos9{top:456px;}
+#values[data-mtf-mode="sommer"] #card3{height:316px;}
+#values[data-mtf-mode="winter"] #pos10, #values[data-mtf-mode="winter"] #pos14, #values[data-mtf-mode="sommer"] #pos12, #values[data-mtf-mode="sommer"] #pos13{top:556px; height:96px; line-height:92px; font-size:36px;}
+#values[data-mtf-mode="winter"] #pos10:after, #values[data-mtf-mode="winter"] #pos14:after, #values[data-mtf-mode="sommer"] #pos12:after, #values[data-mtf-mode="sommer"] #pos13:after{font-size:24px;}
 </style>
