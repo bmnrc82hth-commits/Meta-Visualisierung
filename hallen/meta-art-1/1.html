@@ -10,9 +10,9 @@ var MTF_ALARM_ID = ['pos5', 'pos19']; // Stoerung WP 1, WP 2
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
 // Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
-// Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert.
+// Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert. Zahlenwert 1 wird als "EIN", 0 als "AUS" angezeigt.
 // Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v8';
+var MTF_VERSION = 'MTF v9';
 function mtfMode(t){
   t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
   if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
@@ -61,6 +61,11 @@ function mtfBetriebsart(){
     for (var a = 0; a < ids.length; a++) {
       var al = ids[a] ? document.getElementById(ids[a]) : null;
       if (!al) continue;
+      var an = mtfTextNodes(al);   // 1 = Stoerung -> "EIN", 0 = keine Stoerung -> "AUS" (nur Anzeige)
+      for (var b = 0; b < an.length; b++) {
+        var z = /^[\s\u00a0]*([01])(?:[.,]0*)?[\s\u00a0]*$/.exec(an[b].nodeValue);
+        if (z) an[b].nodeValue = (z[1] === '1') ? 'EIN' : 'AUS';
+      }
       var s = mtfMode(al.textContent || al.innerText);
       if (s) al.setAttribute('data-state', s);
     }
