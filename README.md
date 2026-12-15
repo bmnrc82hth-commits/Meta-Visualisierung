@@ -39,7 +39,7 @@ Läuft das Skript nicht (keine Versionskennung unten rechts), bleiben beide Kart
 ![Winter / Sommer](docs/saison.png)
 
 ### Störung (alle Hallen)
-**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`). In der Meta Hall gibt es eine Störungsanzeige je Wärmepumpe (`MTF_ALARM_ID` als Liste).
+**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`). In der Meta Hall gibt es eine Störungsanzeige je Wärmepumpe (`MTF_ALARM_ID` als Liste). In der Meta Hall liefern die Störungen Zahlen: 1 wird als **EIN** (rot), 0 als **AUS** (grün) angezeigt – nur die Anzeige, der Wert im Regler bleibt unverändert (Skript v9).
 
 ### Versionskennung
 Unten rechts steht klein z. B. „MTF v8“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
