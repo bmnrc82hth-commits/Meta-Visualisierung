@@ -5,8 +5,8 @@ refreshtime = 60;
 RefreshLink ="";
 taPageVersion = 1;
 $('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
-var MTF_SW_ID = 'pos8';     // Feld Sommer/Winter
-var MTF_ALARM_ID = ['pos5', 'pos19']; // Stoerung WP 1, WP 2
+var MTF_SW_ID = 'pos7';     // Feld Sommer/Winter
+var MTF_ALARM_ID = ['pos5', 'pos18']; // Stoerung WP 1, WP 2
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
 // Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
@@ -114,48 +114,48 @@ body{background:rgb(13,24,40);}
 
 /* ===== Kopfzeile ===== */
 #pos0{position:absolute; top:20px; left:530px; transform:translateX(-50%); font-size:32px; font-weight:700; color:rgb(255,255,255); letter-spacing:0.5px;}
-#pos13{position:absolute; top:22px; left:840px; width:164px; height:42px; line-height:40px; text-align:center; font-size:22px; font-weight:600; color:rgb(255,255,255); background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.18); border-radius:21px;}
+#pos12{position:absolute; top:22px; left:840px; width:164px; height:42px; line-height:40px; text-align:center; font-size:22px; font-weight:600; color:rgb(255,255,255); background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.18); border-radius:21px;}
 
 /* ===== Raumtemperatur ===== */
-#pos7{position:absolute; top:150px; left:44px; width:434px; font-size:72px; font-weight:700; color:rgb(255,255,255); line-height:96px;}
+#pos20{position:absolute; top:150px; left:44px; width:434px; font-size:72px; font-weight:700; color:rgb(255,255,255); line-height:96px;}
 
 /* ===== Waermepumpen: Ruecklauf links, Vorlauf rechts ===== */
-#pos15, #pos16, #pos17, #pos18{position:absolute; width:210px; font-size:38px; font-weight:700; color:rgb(255,255,255); line-height:50px;}
-#pos16{left:546px; top:184px;} #pos15{left:782px; top:184px;}
-#pos18{left:546px; top:350px;} #pos17{left:782px; top:350px;}
+#pos14, #pos15, #pos16, #pos17{position:absolute; width:210px; font-size:38px; font-weight:700; color:rgb(255,255,255); line-height:50px;}
+#pos15{left:546px; top:184px;} #pos14{left:782px; top:184px;}
+#pos17{left:546px; top:350px;} #pos16{left:782px; top:350px;}
 
 /* ===== Heizkreis Vorlauf ===== */
-#pos14{position:absolute; top:550px; left:546px; width:434px; font-size:80px; font-weight:700; color:rgb(255,255,255); line-height:100px;}
+#pos13{position:absolute; top:550px; left:546px; width:434px; font-size:80px; font-weight:700; color:rgb(255,255,255); line-height:100px;}
 
 /* ===== Stoerung je Waermepumpe (oben rechts in der Karte) ===== */
-#pos6, #pos20{position:absolute; left:760px; width:120px; text-align:right; font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:rgb(159,179,200);}
-#pos6{top:123px;} #pos20{top:289px;}
-#pos5, #pos19{position:absolute; left:890px; width:90px; height:30px; line-height:26px; font-size:16px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:15px; border:2px solid rgba(255,255,255,0.25);}
-#pos5{top:116px;} #pos19{top:282px;}
-#pos5[data-state="ein"], #pos19[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
-#pos5[data-state="aus"], #pos19[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
+#pos6, #pos19{position:absolute; left:760px; width:120px; text-align:right; font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos6{top:123px;} #pos19{top:289px;}
+#pos5, #pos18{position:absolute; left:890px; width:90px; height:30px; line-height:26px; font-size:16px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:15px; border:2px solid rgba(255,255,255,0.25);}
+#pos5{top:116px;} #pos18{top:282px;}
+#pos5[data-state="ein"], #pos18[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
+#pos5[data-state="aus"], #pos18[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
 
 /* ===== Einstellbare Werte (Klick oeffnet Eingabe) ===== */
-#pos8, #pos9, #pos10, #pos11, #pos12{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}
-#pos8:hover, #pos9:hover, #pos10:hover, #pos11:hover, #pos12:hover{background:rgba(255,255,255,0.16);}
-#pos8:after, #pos9:after, #pos10:after, #pos11:after, #pos12:after{content:"\270E"; position:absolute; right:14px; top:0; font-size:20px; opacity:0.6;}
-#pos8{top:342px; left:44px; width:434px; border-color:rgb(245,176,61);}
-#pos9{top:500px; left:44px;  width:210px; border-color:rgb(47,143,224);}
-#pos11{top:500px; left:268px; width:210px; border-color:rgb(47,143,224);}
-#pos10{top:666px; left:44px;  width:210px; border-color:rgb(255,106,43);}
-#pos12{top:666px; left:268px; width:210px; border-color:rgb(255,106,43);}
-#pos8[data-mode="winter"]{border-color:rgb(120,190,255);}
-#pos8[data-mode="winter"]:before{content:"\2744"; margin-right:12px;}
-#pos8[data-mode="sommer"]{border-color:rgb(245,176,61);}
-#pos8[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
+#pos7, #pos8, #pos9, #pos10, #pos11{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}
+#pos7:hover, #pos8:hover, #pos9:hover, #pos10:hover, #pos11:hover{background:rgba(255,255,255,0.16);}
+#pos7:after, #pos8:after, #pos9:after, #pos10:after, #pos11:after{content:"\270E"; position:absolute; right:14px; top:0; font-size:20px; opacity:0.6;}
+#pos7{top:342px; left:44px; width:434px; border-color:rgb(245,176,61);}
+#pos8{top:500px; left:44px;  width:210px; border-color:rgb(47,143,224);}
+#pos10{top:500px; left:268px; width:210px; border-color:rgb(47,143,224);}
+#pos9{top:666px; left:44px;  width:210px; border-color:rgb(255,106,43);}
+#pos11{top:666px; left:268px; width:210px; border-color:rgb(255,106,43);}
+#pos7[data-mode="winter"]{border-color:rgb(120,190,255);}
+#pos7[data-mode="winter"]:before{content:"\2744"; margin-right:12px;}
+#pos7[data-mode="sommer"]{border-color:rgb(245,176,61);}
+#pos7[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
 #mtfjs{position:absolute; left:904px; top:752px; width:100px; text-align:right; font-size:11px; color:rgba(255,255,255,0.35);}
 
 /* ===== Saison: Winter nur Heizen, Sommer nur Kuehlen (setzt das Skript) ===== */
-#values[data-mtf-mode="winter"] #card3, #values[data-mtf-mode="winter"] #pos3, #values[data-mtf-mode="winter"] #pos9, #values[data-mtf-mode="winter"] #pos11{display:none;}
-#values[data-mtf-mode="sommer"] #card4, #values[data-mtf-mode="sommer"] #pos2, #values[data-mtf-mode="sommer"] #pos10, #values[data-mtf-mode="sommer"] #pos12{display:none;}
+#values[data-mtf-mode="winter"] #card3, #values[data-mtf-mode="winter"] #pos3, #values[data-mtf-mode="winter"] #pos8, #values[data-mtf-mode="winter"] #pos10{display:none;}
+#values[data-mtf-mode="sommer"] #card4, #values[data-mtf-mode="sommer"] #pos2, #values[data-mtf-mode="sommer"] #pos9, #values[data-mtf-mode="sommer"] #pos11{display:none;}
 #values[data-mtf-mode="winter"] #card4{top:436px; height:316px;}
 #values[data-mtf-mode="winter"] #pos2{top:456px;}
 #values[data-mtf-mode="sommer"] #card3{height:316px;}
-#values[data-mtf-mode="winter"] #pos10, #values[data-mtf-mode="winter"] #pos12, #values[data-mtf-mode="sommer"] #pos9, #values[data-mtf-mode="sommer"] #pos11{top:556px; height:96px; line-height:92px; font-size:36px;}
-#values[data-mtf-mode="winter"] #pos10:after, #values[data-mtf-mode="winter"] #pos12:after, #values[data-mtf-mode="sommer"] #pos9:after, #values[data-mtf-mode="sommer"] #pos11:after{font-size:24px;}
+#values[data-mtf-mode="winter"] #pos9, #values[data-mtf-mode="winter"] #pos11, #values[data-mtf-mode="sommer"] #pos8, #values[data-mtf-mode="sommer"] #pos10{top:556px; height:96px; line-height:92px; font-size:36px;}
+#values[data-mtf-mode="winter"] #pos9:after, #values[data-mtf-mode="winter"] #pos11:after, #values[data-mtf-mode="sommer"] #pos8:after, #values[data-mtf-mode="sommer"] #pos10:after{font-size:24px;}
 </style>
