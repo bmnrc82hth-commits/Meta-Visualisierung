@@ -59,6 +59,12 @@ t <div id="pos19" >
 c o c 1012D012091
 t </div>
 t <div id="pos20" >
-t Störung
+t Störung WP 1
+t </div>
+t <div id="pos21" >
+t Störung WP 2
+t </div>
+t <div id="pos22" >
+c o c 1022D012091
 t </div>
 .

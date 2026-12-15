@@ -5,7 +5,6 @@ t <div id="card4" class="card"></div>
 t <div id="card5" class="card"></div>
 t <div id="card6" class="card"></div>
 t <div id="card7" class="card"></div>
-t <div id="card8" class="card"></div>
 t <div id="vsep1" class="vsep"></div>
 t <div id="vsep2" class="vsep"></div>
 t <div id="hallname">Meta Art 2</div>
@@ -75,5 +74,11 @@ c o c 1012D012091
 t </div>
 t <div id="pos20" >
 t Störung
+t </div>
+t <div id="pos21" >
+t Störung
+t </div>
+t <div id="pos22" >
+c o c 1022D012091
 t </div>
 .
