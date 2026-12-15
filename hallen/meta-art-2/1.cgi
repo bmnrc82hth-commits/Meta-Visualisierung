@@ -58,7 +58,7 @@ t <div id="pos14" class="changex2" adresse="10744142091">
 c o c 10724142091
 t </div>
 t <div id="pos15" >
-c o c 1052D012091
+c o c 1012D012091
 t </div>
 t <div id="pos16" >
 t Raumtemperatur
@@ -70,7 +70,7 @@ t <div id="pos18" >
 t Wärmepumpe 2
 t </div>
 t <div id="pos19" >
-c o c 1012D012091
+c o c 1052D012091
 t </div>
 t <div id="pos20" >
 t Störung
