@@ -6,7 +6,6 @@ t <div id="card5" class="card"></div>
 t <div id="card6" class="card"></div>
 t <div id="card7" class="card"></div>
 t <div id="card8" class="card"></div>
-t <div id="card9" class="card"></div>
 t <div id="vsep1" class="vsep"></div>
 t <div id="vsep2" class="vsep"></div>
 t <div id="vsep3" class="vsep"></div>
@@ -88,5 +87,17 @@ t Heizkreis Vorlauf
 t </div>
 t <div id="pos23" >
 c o c 10120502091
+t </div>
+t <div id="pos24" >
+t Störung
+t </div>
+t <div id="pos25" >
+c o c 1012D012091
+t </div>
+t <div id="pos26" >
+t Störung
+t </div>
+t <div id="pos27" >
+c o c 1022D012091
 t </div>
 .

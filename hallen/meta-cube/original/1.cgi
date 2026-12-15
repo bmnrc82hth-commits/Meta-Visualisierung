@@ -23,7 +23,7 @@ t <div id="pos7" >
 c o c 1002D012091
 t </div>
 t <div id="pos8" >
-t Störung
+t Störung WP 1
 t </div>
 t <div id="pos9" >
 t Wärmepumpe 1
@@ -69,5 +69,17 @@ t T.Heizkreis VL
 t </div>
 t <div id="pos23" >
 c o c 10120502091
+t </div>
+t <div id="pos24" >
+t Störung WP 2
+t </div>
+t <div id="pos25" >
+c o c 1012D012091
+t </div>
+t <div id="pos26" >
+t Störung WP 3
+t </div>
+t <div id="pos27" >
+c o c 1022D012091
 t </div>
 .
