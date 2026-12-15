@@ -17,7 +17,7 @@ t <div id="pos5" >
 c o c 1022D012091
 t </div>
 t <div id="pos6" >
-t Störungen
+t Störung WP 1
 t </div>
 t <div id="pos7" >
 c o c 1012D012091
@@ -54,5 +54,11 @@ c o c 10C27502091
 t </div>
 t <div id="pos18" >
 c o c 10B27502091
+t </div>
+t <div id="pos19" >
+c o c 1032D012091
+t </div>
+t <div id="pos20" >
+t Störung WP 2
 t </div>
 .

@@ -5,7 +5,6 @@ t <div id="card4" class="card"></div>
 t <div id="card5" class="card"></div>
 t <div id="card6" class="card"></div>
 t <div id="card7" class="card"></div>
-t <div id="card8" class="card"></div>
 t <div id="vsep1" class="vsep"></div>
 t <div id="vsep2" class="vsep"></div>
 t <div id="wp1ttl">Wärmepumpe 1</div>
@@ -71,5 +70,11 @@ c o c 10C27502091
 t </div>
 t <div id="pos18" >
 c o c 10B27502091
+t </div>
+t <div id="pos19" >
+c o c 1032D012091
+t </div>
+t <div id="pos20" >
+t Störung
 t </div>
 .

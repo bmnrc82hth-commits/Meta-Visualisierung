@@ -6,7 +6,7 @@ RefreshLink ="";
 taPageVersion = 1;
 $('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
 var MTF_SW_ID = 'pos8';     // Feld Sommer/Winter
-var MTF_ALARM_ID = 'pos5';  // Feld Stoerung
+var MTF_ALARM_ID = ['pos5', 'pos19']; // Stoerung WP 1, WP 2
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
 // Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
@@ -85,8 +85,7 @@ body{background:rgb(13,24,40);}
 #card4{left:20px;  top:602px; width:482px; height:150px; border-top:4px solid rgb(255,106,43);}
 #card5{left:522px; top:104px; width:482px; height:150px;}
 #card6{left:522px; top:270px; width:482px; height:150px;}
-#card7{left:522px; top:436px; width:482px; height:150px;}
-#card8{left:522px; top:602px; width:482px; height:150px;}
+#card7{left:522px; top:436px; width:482px; height:316px;}
 
 /* senkrechte Trennlinien in den Waermepumpen-Karten */
 .vsep{position:absolute; left:762px; width:1px; height:74px; background:rgba(255,255,255,0.10);}
@@ -94,7 +93,7 @@ body{background:rgb(13,24,40);}
 #vsep2{top:326px;}
 
 /* Ueberschriften der Karten */
-#pos4, #pos1, #pos3, #pos2, #wp1ttl, #wp2ttl, #hkttl, #pos6{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos4, #pos1, #pos3, #pos2, #wp1ttl, #wp2ttl, #hkttl{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
 #pos4, #pos4 a{left:44px; top:122px;}
 #pos1,  #pos1 a {left:44px; top:308px;}
 #pos3,  #pos3 a {left:44px; top:456px; color:rgb(120,190,255);}
@@ -102,7 +101,6 @@ body{background:rgb(13,24,40);}
 #wp1ttl, #wp1ttl a{left:546px; top:122px;}
 #wp2ttl, #wp2ttl a{left:546px; top:288px;}
 #hkttl,  #hkttl a {left:546px; top:454px;}
-#pos6, #pos6 a{left:546px; top:622px;}
 
 /* kleine Beschriftungen Ruecklauf / Vorlauf */
 .sub{position:absolute; font-size:15px; color:rgb(200,214,228);}
@@ -122,12 +120,15 @@ body{background:rgb(13,24,40);}
 #pos18{left:546px; top:350px;} #pos17{left:782px; top:350px;}
 
 /* ===== Heizkreis Vorlauf ===== */
-#pos14{position:absolute; top:484px; left:546px; width:434px; font-size:56px; font-weight:700; color:rgb(255,255,255); line-height:76px;}
+#pos14{position:absolute; top:550px; left:546px; width:434px; font-size:80px; font-weight:700; color:rgb(255,255,255); line-height:100px;}
 
-/* ===== Stoerung ===== */
-#pos5{position:absolute; top:664px; left:546px; width:434px; height:62px; line-height:58px; font-size:30px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:31px; border:2px solid rgba(255,255,255,0.25);}
-#pos5[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
-#pos5[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
+/* ===== Stoerung je Waermepumpe (oben rechts in der Karte) ===== */
+#pos6, #pos20{position:absolute; left:760px; width:120px; text-align:right; font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos6{top:123px;} #pos20{top:289px;}
+#pos5, #pos19{position:absolute; left:890px; width:90px; height:30px; line-height:26px; font-size:16px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:15px; border:2px solid rgba(255,255,255,0.25);}
+#pos5{top:116px;} #pos19{top:282px;}
+#pos5[data-state="ein"], #pos19[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
+#pos5[data-state="aus"], #pos19[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
 
 /* ===== Einstellbare Werte (Klick oeffnet Eingabe) ===== */
 #pos8, #pos9, #pos10, #pos11, #pos12{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}
