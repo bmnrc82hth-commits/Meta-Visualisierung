@@ -46,7 +46,10 @@ function cookieHeader(id) {
   return Object.keys(jar).map(k => k + '=' + jar[k]).join('; ');
 }
 // Adressen aller C.M.I. -> lokale Ports (damit Links zwischen den Hallen auch über den Server laufen)
-const ORIGINS = cfg.hallen.map((h, i) => { const u = new URL(h.url); return [u.protocol + '//' + u.host, PORT + 1 + i]; });
+const PORTAL = (cfg.portal || 'https://cmi.ta.co.at').replace(/\/+$/, '');
+const PORTAL_PORT = PORT + 1 + cfg.hallen.length;
+const ORIGINS = cfg.hallen.map((h, i) => { const u = new URL(h.url); return [u.protocol + '//' + u.host, PORT + 1 + i]; })
+  .concat([[PORTAL, PORTAL_PORT]]);
 function rewrite(text, hostname) {
   ORIGINS.forEach(o => { text = text.split(o[0]).join('http://' + hostname + ':' + o[1]); });
   return text;
@@ -108,6 +111,10 @@ function makeProxy(h, id, port) {
     req.on('data', d => chunks.push(d));
     req.on('end', () => {
       const body = Buffer.concat(chunks);
+      if (req.method === 'POST' && /urlencoded/.test(String(req.headers['content-type'] || ''))) {
+        const felder = body.toString('latin1').split('&').map(x => decodeURIComponent(x.split('=')[0] || '')).filter(Boolean);
+        console.log(h.name + '  Formular gesendet an ' + req.url.slice(0, 60) + '  Felder: ' + felder.join(', '));   // nur Namen, keine Werte
+      }
       let tries = 0;
       const handle = (upRes, err) => {
         if (err) { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('C.M.I. ' + h.name + ' nicht erreichbar: ' + err.message); }
@@ -146,7 +153,8 @@ function makeProxy(h, id, port) {
   });
 
   // Selbsttest beim Start: zeigt im Fenster, wie der C.M.I. antwortet
-  server.selbsttest = () => {
+  let lastTest = '';
+  server.selbsttest = (leise) => {
     const u = target.pathname + target.search;
     let tries = 0;
     const done = (r, err) => {
@@ -157,8 +165,10 @@ function makeProxy(h, id, port) {
       const p = []; r.on('data', d => p.push(d));
       r.on('end', () => {
         const txt = Buffer.concat(p).toString('latin1').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-        console.log('[Test] ' + h.name + ': ' + r.statusCode + (r.headers['www-authenticate'] ? '  Anmeldeart: ' + String(r.headers['www-authenticate']).split(' ')[0] : '') +
-          (challenge ? '  (Digest)' : h.benutzer ? '  (Basic)' : '') + '  Text: ' + txt);
+        const line = '[Test] ' + h.name + ': ' + r.statusCode + (r.headers['www-authenticate'] ? '  Anmeldeart: ' + String(r.headers['www-authenticate']).split(' ')[0] : '') +
+          (challenge ? '  (Digest)' : h.benutzer ? '  (Basic)' : '') + '  Text: ' + txt;
+        if (!leise || line !== lastTest) console.log(line + (leise ? '  (' + new Date().toLocaleTimeString() + ')' : ''));
+        lastTest = line;
       });
     };
     send('GET', u, { host: target.host, 'accept-encoding': 'identity', cookie: cookieHeader(id) }, Buffer.alloc(0), done);
@@ -173,6 +183,8 @@ function overviewHtml() {
     const p = new URL(h.url);
     return "  { name: " + JSON.stringify(h.name) + ", url: 'http://' + location.hostname + ':" + (PORT + 1 + i) + "' + " + JSON.stringify(p.pathname + p.search + p.hash) + " }";
   }).join(',\n');
+  html = html.replace('<span class="hint">', '<a class="btn" id="mtflogin" target="_blank" rel="noopener">Anmelden (Webportal)</a>' +
+    '<script>document.getElementById("mtflogin").href = "http://" + location.hostname + ":' + PORTAL_PORT + '/";</script>\n  <span class="hint">');
   return html.replace(/var HALLEN = \[[\s\S]*?\];/, 'var HALLEN = [\n' + list + '\n];');
 }
 
@@ -186,5 +198,10 @@ http.createServer((req, res) => {
 cfg.hallen.forEach((h, i) => {
   const port = PORT + 1 + i, id = 'h' + i;
   const srv = makeProxy(h, id, port);
-  srv.listen(port, BIND, () => { console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url); setTimeout(srv.selbsttest, 500 + i * 300); });
+  srv.listen(port, BIND, () => { console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url); setTimeout(() => srv.selbsttest(false), 500 + i * 300); });
+  setInterval(() => srv.selbsttest(true), 4 * 60 * 1000);   // hält die Anmeldung wach
 });
+
+// Webportal (Anmeldung) ebenfalls über den Server, damit die Anmeldung hier gespeichert wird
+makeProxy({ name: 'Webportal', url: PORTAL + '/' }, 'portal', PORTAL_PORT)
+  .listen(PORTAL_PORT, BIND, () => console.log('Webportal (Anmeldung):  http://localhost:' + PORTAL_PORT + '  ->  ' + PORTAL));
