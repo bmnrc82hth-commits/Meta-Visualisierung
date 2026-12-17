@@ -54,3 +54,8 @@ Das Logo liegt in `tools/mtf_logo.png`. Datei ersetzen und `node tools/render.js
 
 ## Beschriftungen ändern
 Die Beschriftungen stehen als Text in `hallen/<halle>/1.cgi` (z. B. `Wärmepumpe 1`, `Vorlauftemperatur`) und können direkt angepasst werden.
+
+## Übersicht aller Hallen auf einer Seite
+`uebersicht/MTF_Uebersicht.html` zeigt die C.M.I.-Seiten aller Hallen als Kacheln nebeneinander (je ein eingebetteter Rahmen). Werte lassen sich direkt in der Kachel anklicken und ändern, „Groß“ öffnet eine Halle in voller Größe. Die Adressen der C.M.I. stehen oben im Skript (`HALLEN`). Die Datei wird einfach im Browser geöffnet, sie kommt nicht auf den C.M.I.
+
+![Übersicht](docs/uebersicht.png)
