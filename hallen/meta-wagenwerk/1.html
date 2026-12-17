@@ -6,12 +6,14 @@ RefreshLink ="";
 taPageVersion = 1;
 $('meta[name="viewport"]').replaceWith('<meta name="viewport" content="width=1024">');
 var MTF_SW_ID = 'pos10';    // Feld Sommer/Winter
-var MTF_ALARM_ID = 'pos17'; // Feld Stoerung
+var MTF_ALARM_ID = ['pos17', 'pos22']; // Stoerung WP 1, WP 2
 // MTF-BETRIEBSART-START
 // Sommer/Winter: Eingangsparameter "EIN" wird als "Winter", "AUS" als "Sommer" angezeigt.
-// Störung (falls vorhanden): "EIN" rot, "AUS" grün markiert.
+// Winter: nur Karte "Heizen" sichtbar, Sommer: nur Karte "Kühlen" sichtbar.
+// Störung (ein oder mehrere Felder): "EIN" rot, "AUS" grün markiert. Zahlenwert 1 wird als "EIN", 0 als "AUS" angezeigt.
+// Eingabefenster "Wert ändern" im MTF-Design mit eigenem Dropdown.
 // Ändert nur die Anzeige. Unten rechts erscheint die Versionskennung, wenn dieses Skript läuft.
-var MTF_VERSION = 'MTF v6';
+var MTF_VERSION = 'MTF v10';
 function mtfMode(t){
   t = String(t || '').replace(/[\s\u00a0]+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase();
   if (/(^|[^a-z\u00e4\u00f6\u00fc])(ein|an|on)([^a-z\u00e4\u00f6\u00fc]|$)/.test(t)) return 'ein';
@@ -50,15 +52,125 @@ function mtfBetriebsart(){
         if (m) { nodes[k].nodeValue = label[m]; el.setAttribute('data-mode', mode[m]); }
       }
     }
-    var al = MTF_ALARM_ID ? document.getElementById(MTF_ALARM_ID) : null;
-    if (al) {
+    // Betriebsart an die Seite weitergeben: Winter zeigt nur Heizen, Sommer nur Kuehlen
+    var sw = document.getElementById(MTF_SW_ID);
+    if (sw && sw.parentNode) {
+      var dm = sw.getAttribute('data-mode');
+      if (dm && sw.parentNode.getAttribute('data-mtf-mode') !== dm) sw.parentNode.setAttribute('data-mtf-mode', dm);
+    }
+    var ids = [].concat(MTF_ALARM_ID || []);   // ein Feld oder eine Liste von Feldern
+    for (var a = 0; a < ids.length; a++) {
+      var al = ids[a] ? document.getElementById(ids[a]) : null;
+      if (!al) continue;
+      var an = mtfTextNodes(al);   // 1 = Stoerung -> "EIN", 0 = keine Stoerung -> "AUS" (nur Anzeige)
+      for (var b = 0; b < an.length; b++) {
+        var z = /^[\s\u00a0]*([01])(?:[.,]0*)?[\s\u00a0]*$/.exec(an[b].nodeValue);
+        if (z) an[b].nodeValue = (z[1] === '1') ? 'EIN' : 'AUS';
+      }
       var s = mtfMode(al.textContent || al.innerText);
       if (s) al.setAttribute('data-state', s);
     }
   } catch (e) {}
 }
-if (!window.mtfTimer) { window.mtfTimer = setInterval(mtfBetriebsart, 250); }
-mtfBetriebsart();
+// Eingabefenster "Wert ändern" des C.M.I. im MTF-Design: Auswahl als eigenes Dropdown,
+// beim Feld Sommer/Winter mit "Winter"/"Sommer" beschriftet. Gesendet wird weiter der Originalwert.
+var MTF_CSS =
+  '.ui-widget-overlay{background:rgba(5,10,20,0.75)!important;opacity:1!important;filter:none!important;}' +
+  '.ui-dialog{background:#152740!important;border:1px solid rgba(255,255,255,0.18)!important;border-radius:18px!important;box-shadow:0 18px 48px rgba(0,0,0,0.55)!important;padding:0!important;color:#fff!important;font-family:"Segoe UI",Roboto,"DejaVu Sans",Arial,sans-serif!important;overflow:visible!important;min-width:340px;}' +
+  '.ui-dialog .ui-dialog-titlebar{background:none!important;border:0!important;border-bottom:1px solid rgba(255,255,255,0.12)!important;border-radius:18px 18px 0 0!important;padding:16px 56px 14px 20px!important;position:relative;}' +
+  '.ui-dialog .ui-dialog-title{color:#9fb3c8!important;font-size:15px!important;font-weight:600!important;letter-spacing:1.5px;text-transform:uppercase;float:none!important;}' +
+  '.ui-dialog .ui-dialog-titlebar-close{position:absolute!important;right:14px!important;top:50%!important;margin-top:-16px!important;width:32px!important;height:32px!important;padding:0!important;background:rgba(255,255,255,0.08)!important;border:1px solid rgba(255,255,255,0.25)!important;border-radius:50%!important;cursor:pointer;overflow:hidden;text-indent:0!important;font-size:0!important;color:transparent!important;}' +
+  '.ui-dialog .ui-dialog-titlebar-close *{display:none!important;}' +
+  '.ui-dialog .ui-dialog-titlebar-close:after{content:"\\2715";display:block;color:#fff;font-size:14px;line-height:30px;text-align:center;}' +
+  '.ui-dialog .ui-dialog-content{background:none!important;border:0!important;color:#fff!important;padding:20px!important;font-size:18px;overflow:visible!important;}' +
+  '.ui-dialog select,.ui-dialog input[type=text],.ui-dialog input[type=number],.ui-dialog input:not([type]){box-sizing:border-box;width:100%;height:58px;padding:0 18px;font-size:26px;font-weight:600;color:#fff;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.3);border-radius:14px;outline:none;font-family:inherit;}' +
+  '.ui-dialog input:focus{border-color:#ff6a2b;}' +
+  '.ui-dialog option{background:#152740;color:#fff;}' +
+  '.mtf-dd{position:relative;width:100%;min-width:260px;}' +
+  '.mtf-dd-btn{position:relative;height:58px;line-height:54px;padding:0 50px 0 18px;font-size:26px;font-weight:600;color:#fff;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.3);border-radius:14px;cursor:pointer;white-space:nowrap;box-sizing:border-box;}' +
+  '.mtf-dd-btn:after{content:"";position:absolute;right:20px;top:50%;margin-top:-4px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:9px solid #fff;}' +
+  '.mtf-dd.open .mtf-dd-btn{border-color:#ff6a2b;}' +
+  '.mtf-dd.open .mtf-dd-btn:after{border-top:0;border-bottom:9px solid #ff6a2b;}' +
+  '.mtf-dd-list{display:none;margin-top:8px;background:#0f1d31;border:1px solid rgba(255,255,255,0.18);border-radius:14px;overflow:hidden;}' +
+  '.mtf-dd.open .mtf-dd-list{display:block;}' +
+  '.mtf-dd-item{padding:14px 18px;font-size:24px;color:#fff;cursor:pointer;border-top:1px solid rgba(255,255,255,0.07);}' +
+  '.mtf-dd-item:first-child{border-top:0;}' +
+  '.mtf-dd-item:hover{background:rgba(255,255,255,0.10);}' +
+  '.mtf-dd-item.sel{color:#ffb08a;font-weight:700;}' +
+  '.mtf-dd-item.sel:after{content:"\\2713";float:right;}' +
+  '.ui-dialog .ui-dialog-buttonpane{background:none!important;border:0!important;border-top:1px solid rgba(255,255,255,0.12)!important;margin:0!important;padding:14px 20px 18px!important;}' +
+  '.ui-dialog .ui-dialog-buttonpane button{background:rgba(255,255,255,0.08)!important;color:#fff!important;border:2px solid rgba(255,255,255,0.3)!important;border-radius:12px!important;padding:10px 24px!important;margin:0 0 0 10px!important;font-size:18px!important;font-weight:600!important;cursor:pointer;font-family:inherit!important;}' +
+  '.ui-dialog .ui-dialog-buttonpane button:first-child{background:#ff6a2b!important;border-color:#ff6a2b!important;}' +
+  '.ui-dialog .ui-dialog-buttonpane button:hover{filter:brightness(1.15);}' +
+  '.ui-dialog .ui-button-text{padding:0!important;}';
+var mtfLastField = '';
+function mtfRememberField(e){
+  var n = e.target;
+  while (n && n !== document) {
+    if (n.className && String(n.className).indexOf('changex2') >= 0) { mtfLastField = n.id; return; }
+    n = n.parentNode;
+  }
+}
+if (!window.mtfDlgInit) {
+  window.mtfDlgInit = true;
+  if (document.addEventListener) {
+    document.addEventListener('mousedown', mtfRememberField, true);
+    document.addEventListener('touchstart', mtfRememberField, true);
+  }
+}
+function mtfStyle(){
+  if (document.getElementById('mtfcss')) return;
+  var s = document.createElement('style'); s.id = 'mtfcss'; s.type = 'text/css';
+  if (s.styleSheet) s.styleSheet.cssText = MTF_CSS; else s.appendChild(document.createTextNode(MTF_CSS));
+  (document.getElementsByTagName('head')[0] || document.body).appendChild(s);
+}
+function mtfLabel(t, sw){
+  if (sw) { var m = mtfMode(t); if (m === 'ein') return '\u2744  Winter'; if (m === 'aus') return '\u2600  Sommer'; }
+  return t;
+}
+function mtfDropdown(sel, sw){
+  var sig = sel.options.length + '|' + (sel.options[0] ? sel.options[0].text : '') + '|' + (sw ? 1 : 0);
+  if (sel.getAttribute('data-mtf') === sig && sel.mtfBtn) {   // schon umgebaut: nur Anzeige nachziehen
+    var cur = sel.options[sel.selectedIndex];
+    sel.mtfBtn.innerHTML = ''; sel.mtfBtn.appendChild(document.createTextNode(cur ? mtfLabel(cur.text, sw) : ''));
+    for (var j = 0; j < sel.mtfItems.length; j++) sel.mtfItems[j].className = 'mtf-dd-item' + (j === sel.selectedIndex ? ' sel' : '');
+    return;
+  }
+  if (sel.mtfWrap && sel.mtfWrap.parentNode) sel.mtfWrap.parentNode.removeChild(sel.mtfWrap);
+  var wrap = document.createElement('div'); wrap.className = 'mtf-dd';
+  var btn = document.createElement('div'); btn.className = 'mtf-dd-btn';
+  var list = document.createElement('div'); list.className = 'mtf-dd-list';
+  var items = [];
+  for (var i = 0; i < sel.options.length; i++) {
+    var it = document.createElement('div'); it.className = 'mtf-dd-item';
+    it.appendChild(document.createTextNode(mtfLabel(sel.options[i].text, sw)));
+    it.onclick = (function(idx){ return function(){
+      sel.selectedIndex = idx;
+      try { var ev = document.createEvent('HTMLEvents'); ev.initEvent('change', true, false); sel.dispatchEvent(ev); } catch (x) {}
+      wrap.className = 'mtf-dd'; mtfDropdown(sel, sw);
+    }; })(i);
+    items.push(it); list.appendChild(it);
+  }
+  btn.onclick = function(){ wrap.className = (wrap.className.indexOf('open') >= 0) ? 'mtf-dd' : 'mtf-dd open'; };
+  wrap.appendChild(btn); wrap.appendChild(list);
+  sel.style.display = 'none';
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  sel.mtfWrap = wrap; sel.mtfBtn = btn; sel.mtfItems = items;
+  sel.setAttribute('data-mtf', sig);
+  mtfDropdown(sel, sw);
+}
+function mtfDialogs(){
+  mtfStyle();
+  var ds = document.querySelectorAll ? document.querySelectorAll('.ui-dialog') : [];
+  for (var d = 0; d < ds.length; d++) {
+    if (ds[d].style.display === 'none') continue;
+    var sels = ds[d].getElementsByTagName('select');
+    for (var s = 0; s < sels.length; s++) mtfDropdown(sels[s], mtfLastField === MTF_SW_ID);
+  }
+}
+function mtfTick(){ mtfBetriebsart(); try { mtfDialogs(); } catch (e) {} }
+if (!window.mtfTimer) { window.mtfTimer = setInterval(mtfTick, 250); }
+mtfTick();
 // MTF-BETRIEBSART-END
 </script>
 <style type="text/css">
@@ -76,8 +188,7 @@ body{background:rgb(13,24,40);}
 #card4{left:20px;  top:602px; width:482px; height:150px; border-top:4px solid rgb(255,106,43);}
 #card5{left:522px; top:104px; width:482px; height:150px;}
 #card6{left:522px; top:270px; width:482px; height:150px;}
-#card7{left:522px; top:436px; width:482px; height:150px;}
-#card8{left:522px; top:602px; width:482px; height:150px;}
+#card7{left:522px; top:436px; width:482px; height:316px;}
 
 /* senkrechte Trennlinien in den Waermepumpen-Karten */
 .vsep{position:absolute; left:762px; width:1px; height:74px; background:rgba(255,255,255,0.10);}
@@ -85,7 +196,7 @@ body{background:rgb(13,24,40);}
 #vsep2{top:326px;}
 
 /* Ueberschriften der Karten */
-#pos20, #pos9, #pos11, #pos13, #pos7, #pos8, #pos2, #pos18{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos20, #pos9, #pos11, #pos13, #pos7, #pos8, #pos2{position:absolute; font-size:17px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:rgb(159,179,200);}
 #pos20, #pos20 a{left:44px; top:122px;}
 #pos9,  #pos9 a {left:44px; top:308px;}
 #pos11,  #pos11 a {left:44px; top:456px; color:rgb(120,190,255);}
@@ -93,7 +204,6 @@ body{background:rgb(13,24,40);}
 #pos7, #pos7 a{left:546px; top:122px;}
 #pos8, #pos8 a{left:546px; top:288px;}
 #pos2,  #pos2 a {left:546px; top:454px;}
-#pos18, #pos18 a{left:546px; top:622px;}
 
 /* kleine Beschriftungen Ruecklauf / Vorlauf */
 .sub{position:absolute; font-size:15px; color:rgb(200,214,228);}
@@ -113,13 +223,15 @@ body{background:rgb(13,24,40);}
 #pos6{left:546px; top:350px;} #pos5{left:782px; top:350px;}
 
 /* ===== Heizkreis Vorlauf ===== */
-#pos1{position:absolute; top:484px; left:546px; width:434px; font-size:56px; font-weight:700; color:rgb(255,255,255); line-height:76px;}
+#pos1{position:absolute; top:550px; left:546px; width:434px; font-size:80px; font-weight:700; color:rgb(255,255,255); line-height:100px;}
 
-/* ===== Stoerung ===== */
-#pos17{position:absolute; top:664px; left:546px; width:434px; height:62px; line-height:58px; font-size:30px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:31px; border:2px solid rgba(255,255,255,0.25);}
-#pos17[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
-#pos17[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
-
+/* ===== Stoerung je Waermepumpe ===== */
+#pos18, #pos21{position:absolute; left:760px; width:120px; text-align:right; font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:rgb(159,179,200);}
+#pos18{top:123px;} #pos21{top:289px;}
+#pos17, #pos22{position:absolute; left:890px; width:90px; height:30px; line-height:26px; font-size:16px; font-weight:700; color:rgb(255,255,255); text-align:center; border-radius:15px; border:2px solid rgba(255,255,255,0.25);}
+#pos17{top:116px;} #pos22{top:282px;}
+#pos17[data-state="ein"], #pos22[data-state="ein"]{background:rgba(229,57,53,0.25); border-color:rgb(229,57,53); color:rgb(255,180,175);}
+#pos17[data-state="aus"], #pos22[data-state="aus"]{background:rgba(67,160,71,0.18); border-color:rgb(67,160,71); color:rgb(180,235,185);}
 /* ===== Einstellbare Werte (Klick oeffnet Eingabe) ===== */
 #pos10, #pos12, #pos14, #pos15, #pos16{position:absolute; height:62px; line-height:58px; padding:0 40px 0 18px; font-size:28px; font-weight:600; color:rgb(255,255,255); text-align:left; cursor:pointer; border-radius:14px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); transition:background .15s;}
 #pos10:hover, #pos12:hover, #pos14:hover, #pos15:hover, #pos16:hover{background:rgba(255,255,255,0.16);}
@@ -134,4 +246,13 @@ body{background:rgb(13,24,40);}
 #pos10[data-mode="sommer"]{border-color:rgb(245,176,61);}
 #pos10[data-mode="sommer"]:before{content:"\2600"; margin-right:12px;}
 #mtfjs{position:absolute; left:904px; top:752px; width:100px; text-align:right; font-size:11px; color:rgba(255,255,255,0.35);}
+
+/* ===== Saison: Winter nur Heizen, Sommer nur Kuehlen (setzt das Skript) ===== */
+#values[data-mtf-mode="winter"] #card3, #values[data-mtf-mode="winter"] #pos11, #values[data-mtf-mode="winter"] #pos12, #values[data-mtf-mode="winter"] #pos15{display:none;}
+#values[data-mtf-mode="sommer"] #card4, #values[data-mtf-mode="sommer"] #pos13, #values[data-mtf-mode="sommer"] #pos14, #values[data-mtf-mode="sommer"] #pos16{display:none;}
+#values[data-mtf-mode="winter"] #card4{top:436px; height:316px;}
+#values[data-mtf-mode="winter"] #pos13{top:456px;}
+#values[data-mtf-mode="sommer"] #card3{height:316px;}
+#values[data-mtf-mode="winter"] #pos14, #values[data-mtf-mode="winter"] #pos16, #values[data-mtf-mode="sommer"] #pos12, #values[data-mtf-mode="sommer"] #pos15{top:556px; height:96px; line-height:92px; font-size:36px;}
+#values[data-mtf-mode="winter"] #pos14:after, #values[data-mtf-mode="winter"] #pos16:after, #values[data-mtf-mode="sommer"] #pos12:after, #values[data-mtf-mode="sommer"] #pos15:after{font-size:24px;}
 </style>

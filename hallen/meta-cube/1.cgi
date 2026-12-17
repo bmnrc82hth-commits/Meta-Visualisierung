@@ -82,4 +82,22 @@ t </div>
 t <div id="pos21" class="changex2" adresse="10944142091">
 c o c 10924142091
 t </div>
+t <div id="pos22" >
+t Heizkreis Vorlauf
+t </div>
+t <div id="pos23" >
+c o c 10120502091
+t </div>
+t <div id="pos24" >
+t Störung
+t </div>
+t <div id="pos25" >
+c o c 1012D012091
+t </div>
+t <div id="pos26" >
+t Störung
+t </div>
+t <div id="pos27" >
+c o c 1022D012091
+t </div>
 .

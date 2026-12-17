@@ -5,7 +5,6 @@ t <div id="card4" class="card"></div>
 t <div id="card5" class="card"></div>
 t <div id="card6" class="card"></div>
 t <div id="card7" class="card"></div>
-t <div id="card8" class="card"></div>
 t <div id="vsep1" class="vsep"></div>
 t <div id="vsep2" class="vsep"></div>
 t <div id="hallname">Meta Art 2</div>
@@ -59,7 +58,7 @@ t <div id="pos14" class="changex2" adresse="10744142091">
 c o c 10724142091
 t </div>
 t <div id="pos15" >
-c o c 1052D012091
+c o c 1012D012091
 t </div>
 t <div id="pos16" >
 t Raumtemperatur
@@ -71,9 +70,15 @@ t <div id="pos18" >
 t Wärmepumpe 2
 t </div>
 t <div id="pos19" >
-c o c 1012D012091
+c o c 1022D012091
 t </div>
 t <div id="pos20" >
 t Störung
+t </div>
+t <div id="pos21" >
+t Störung
+t </div>
+t <div id="pos22" >
+c o c 1032D012091
 t </div>
 .

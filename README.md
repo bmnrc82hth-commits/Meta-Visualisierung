@@ -31,11 +31,18 @@ Welches Feld umgewandelt wird, steht oben im Skript (`MTF_SW_ID`).
 
 ![Sommer/Winter](docs/sommer_winter.png)
 
-### Störung (Meta Art 2, Meta Hall, Meta Cube, Meta Wagenwerk)
-**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`).
+### Saison: nur Heizen oder nur Kühlen
+Je nach Betriebsart blendet das Skript eine Karte aus: **Winter → nur „Heizen EIN“**, **Sommer → nur „Kühlen EIN“**.
+Die verbleibende Karte rückt nach oben und wird größer. Die ausgeblendeten Werte gelten im Regler weiter, sie sind nur nicht sichtbar.
+Läuft das Skript nicht (keine Versionskennung unten rechts), bleiben beide Karten sichtbar.
+
+![Winter / Sommer](docs/saison.png)
+
+### Störung (alle Hallen)
+**EIN** wird rot, **AUS** grün markiert (`MTF_ALARM_ID`). In der Meta Hall gibt es eine Störungsanzeige je Wärmepumpe (`MTF_ALARM_ID` als Liste). In der Meta Hall liefern die Störungen Zahlen: 1 wird als **EIN** (rot), 0 als **AUS** (grün) angezeigt – nur die Anzeige, der Wert im Regler bleibt unverändert (Skript v9).
 
 ### Versionskennung
-Unten rechts steht klein z. B. „MTF v6“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
+Unten rechts steht klein z. B. „MTF v8“. Die Kennung erscheint nur, wenn das Skript auf dem C.M.I. läuft – praktisch zur Fehlersuche.
 
 ## Neue Halle hinzufügen
 1. Ordner `hallen/<name>/` anlegen, Originaldateien nach `hallen/<name>/original/` kopieren.
@@ -47,3 +54,16 @@ Das Logo liegt in `tools/mtf_logo.png`. Datei ersetzen und `node tools/render.js
 
 ## Beschriftungen ändern
 Die Beschriftungen stehen als Text in `hallen/<halle>/1.cgi` (z. B. `Wärmepumpe 1`, `Vorlauftemperatur`) und können direkt angepasst werden.
+
+## Übersicht aller Hallen auf einer Seite
+`uebersicht/MTF_Uebersicht.html` zeigt die C.M.I.-Seiten aller Hallen als Kacheln nebeneinander (je ein eingebetteter Rahmen). Werte lassen sich direkt in der Kachel anklicken und ändern, „Groß“ öffnet eine Halle in voller Größe. Die Adressen der C.M.I. stehen oben im Skript (`HALLEN`). Die Datei wird einfach im Browser geöffnet, sie kommt nicht auf den C.M.I.
+
+![Übersicht](docs/uebersicht.png)
+
+## Eingabefenster „Wert ändern“ (ab Skript v10)
+Das Eingabefenster des C.M.I. erscheint im MTF-Design. Auswahlwerte (z. B. EIN/AUS) kommen als eigenes Dropdown, beim Feld Sommer/Winter beschriftet mit „Winter“/„Sommer“. Gesendet wird unverändert der Originalwert des C.M.I.; nur die Anzeige ist angepasst.
+
+![Eingabefenster](docs/dialog.png)
+
+## Übersicht ohne Anmeldung (Testbetrieb, Ordner `server/`)
+Kleiner Node.js-Server für den Laptop: meldet sich stellvertretend bei allen C.M.I. an und liefert die Übersicht unter `http://localhost:8080`. Anleitung: [server/LIESMICH.md](server/LIESMICH.md).
