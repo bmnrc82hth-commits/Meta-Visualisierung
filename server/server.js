@@ -26,13 +26,14 @@ try { jars = JSON.parse(fs.readFileSync(jarFile, 'utf8')); } catch (e) { jars = 
 function saveJars() { try { fs.writeFileSync(jarFile, JSON.stringify(jars, null, 1)); } catch (e) {} }
 function storeCookies(id, setCookie) {
   if (!setCookie) return;
-  const jar = jars[id] || (jars[id] = {});
   [].concat(setCookie).forEach(c => {
     const parts = c.split(';').map(s => s.trim());
     const eq = parts[0].indexOf('=');
     if (eq < 1) return;
     const name = parts[0].slice(0, eq), value = parts[0].slice(eq + 1);
     const attrs = parts.slice(1).join(';').toLowerCase();
+    const key = /domain=/.test(attrs) ? 'alle' : id;     // Cookie für mehrere C.M.I. -> für alle Hallen merken
+    const jar = jars[key] || (jars[key] = {});
     const maxAge = /max-age=(-?\d+)/.exec(attrs);
     const exp = /expires=([^;]+)/.exec(attrs);
     const gone = (maxAge && +maxAge[1] <= 0) || (exp && Date.parse(exp[1]) < Date.now()) || value === '';
@@ -41,8 +42,14 @@ function storeCookies(id, setCookie) {
   saveJars();
 }
 function cookieHeader(id) {
-  const jar = jars[id] || {};
+  const jar = Object.assign({}, jars.alle || {}, jars[id] || {});
   return Object.keys(jar).map(k => k + '=' + jar[k]).join('; ');
+}
+// Adressen aller C.M.I. -> lokale Ports (damit Links zwischen den Hallen auch über den Server laufen)
+const ORIGINS = cfg.hallen.map((h, i) => { const u = new URL(h.url); return [u.protocol + '//' + u.host, PORT + 1 + i]; });
+function rewrite(text, hostname) {
+  ORIGINS.forEach(o => { text = text.split(o[0]).join('http://' + hostname + ':' + o[1]); });
+  return text;
 }
 
 // ---------- Weiterleitung zu einem C.M.I. ----------
@@ -69,19 +76,23 @@ function makeProxy(h, id, port) {
       method: req.method, path: req.url, headers
     }, upRes => {
       storeCookies(id, upRes.headers['set-cookie']);
+      const sc = [].concat(upRes.headers['set-cookie'] || []).map(c => c.split('=')[0]);
+      console.log(h.name + '  ' + req.method + ' ' + req.url.slice(0, 60) + '  ->  ' + upRes.statusCode +
+        (upRes.headers.location ? '  weiter zu ' + upRes.headers.location.slice(0, 60) : '') + (sc.length ? '  Cookies: ' + sc.join(',') : ''));
       const out = Object.assign({}, upRes.headers);
       delete out['set-cookie'];
       delete out['x-frame-options'];
       delete out['content-security-policy'];
       delete out['strict-transport-security'];
       if (auth) delete out['www-authenticate'];   // Zugang hinterlegt: keine Anmelde-Abfrage im Browser
-      if (out.location) out.location = out.location.split(origin).join(self);
+      const hn = String(req.headers.host || 'localhost').split(':')[0];
+      if (out.location) out.location = rewrite(out.location, hn);
       const type = String(out['content-type'] || '');
       if (/text|javascript|json|xml/.test(type)) {
         const chunks = [];
         upRes.on('data', d => chunks.push(d));
         upRes.on('end', () => {
-          let body = Buffer.concat(chunks).toString('latin1').split(origin).join(self);
+          let body = rewrite(Buffer.concat(chunks).toString('latin1'), hn);
           const buf = Buffer.from(body, 'latin1');
           delete out['transfer-encoding'];
           out['content-length'] = buf.length;
