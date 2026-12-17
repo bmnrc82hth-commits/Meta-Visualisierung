@@ -59,3 +59,8 @@ Die Beschriftungen stehen als Text in `hallen/<halle>/1.cgi` (z. B. `Wärmepumpe
 `uebersicht/MTF_Uebersicht.html` zeigt die C.M.I.-Seiten aller Hallen als Kacheln nebeneinander (je ein eingebetteter Rahmen). Werte lassen sich direkt in der Kachel anklicken und ändern, „Groß“ öffnet eine Halle in voller Größe. Die Adressen der C.M.I. stehen oben im Skript (`HALLEN`). Die Datei wird einfach im Browser geöffnet, sie kommt nicht auf den C.M.I.
 
 ![Übersicht](docs/uebersicht.png)
+
+## Eingabefenster „Wert ändern“ (ab Skript v10)
+Das Eingabefenster des C.M.I. erscheint im MTF-Design. Auswahlwerte (z. B. EIN/AUS) kommen als eigenes Dropdown, beim Feld Sommer/Winter beschriftet mit „Winter“/„Sommer“. Gesendet wird unverändert der Originalwert des C.M.I.; nur die Anzeige ist angepasst.
+
+![Eingabefenster](docs/dialog.png)
