@@ -52,59 +52,118 @@ function rewrite(text, hostname) {
   return text;
 }
 
+// ---------- Anmeldung beim C.M.I.: Basic oder Digest (je nachdem, was der C.M.I. verlangt) ----------
+const crypto = require('crypto');
+const md5 = s => crypto.createHash('md5').update(s).digest('hex');
+function parseChallenge(hdr) {
+  const list = [].concat(hdr || []);
+  const d = list.find(x => /^digest/i.test(x));
+  if (!d) return null;
+  const c = {}; d.replace(/(\w+)=("([^"]*)"|[^,\s]+)/g, (m, k, v, q) => { c[k.toLowerCase()] = q !== undefined ? q : v; });
+  return c;
+}
+function digestHeader(h, ch, method, uri) {
+  ch.nc = (ch.nc || 0) + 1;
+  const nc = ('00000000' + ch.nc.toString(16)).slice(-8);
+  const cnonce = crypto.randomBytes(8).toString('hex');
+  const ha1 = md5(h.benutzer + ':' + ch.realm + ':' + (h.passwort || ''));
+  const ha2 = md5(method + ':' + uri);
+  const qop = ch.qop ? (ch.qop.split(',').map(s => s.trim()).indexOf('auth') >= 0 ? 'auth' : ch.qop.split(',')[0].trim()) : null;
+  const resp = qop ? md5([ha1, ch.nonce, nc, cnonce, qop, ha2].join(':')) : md5([ha1, ch.nonce, ha2].join(':'));
+  let s = 'Digest username="' + h.benutzer + '", realm="' + ch.realm + '", nonce="' + ch.nonce + '", uri="' + uri + '", response="' + resp + '"';
+  if (ch.opaque) s += ', opaque="' + ch.opaque + '"';
+  if (ch.algorithm) s += ', algorithm=' + ch.algorithm;
+  if (qop) s += ', qop=' + qop + ', nc=' + nc + ', cnonce="' + cnonce + '"';
+  return s;
+}
+
 // ---------- Weiterleitung zu einem C.M.I. ----------
 function makeProxy(h, id, port) {
   const target = new URL(h.url);
   const origin = target.protocol + '//' + target.host;
   const lib = target.protocol === 'https:' ? https : http;
-  const auth = h.benutzer ? 'Basic ' + Buffer.from(h.benutzer + ':' + (h.passwort || '')).toString('base64') : null;
+  const basic = h.benutzer ? 'Basic ' + Buffer.from(h.benutzer + ':' + (h.passwort || '')).toString('base64') : null;
+  let challenge = null;   // zuletzt verlangte Digest-Anmeldung
 
-  return http.createServer((req, res) => {
+  function send(method, url, headers, body, cb) {
+    const hd = Object.assign({}, headers);
+    if (h.benutzer) hd.authorization = challenge ? digestHeader(h, challenge, method, url) : basic;
+    const up = lib.request({ protocol: target.protocol, hostname: target.hostname, port: target.port || undefined, method, path: url, headers: hd }, cb);
+    up.on('error', e => cb(null, e));
+    up.end(body);
+  }
+
+  const server = http.createServer((req, res) => {
     const self = 'http://' + (req.headers.host || ('localhost:' + port));
     const headers = Object.assign({}, req.headers);
     headers.host = target.host;
     headers['accept-encoding'] = 'identity';
-    delete headers.cookie;
+    delete headers.cookie; delete headers.authorization;
     const ck = cookieHeader(id);
     if (ck) headers.cookie = ck;
-    if (auth) headers.authorization = auth;
     if (headers.referer) headers.referer = headers.referer.split(self).join(origin);
     if (headers.origin) headers.origin = origin;
 
-    const up = lib.request({
-      protocol: target.protocol, hostname: target.hostname, port: target.port || undefined,
-      method: req.method, path: req.url, headers
-    }, upRes => {
-      storeCookies(id, upRes.headers['set-cookie']);
-      const sc = [].concat(upRes.headers['set-cookie'] || []).map(c => c.split('=')[0]);
-      console.log(h.name + '  ' + req.method + ' ' + req.url.slice(0, 60) + '  ->  ' + upRes.statusCode +
-        (upRes.headers.location ? '  weiter zu ' + upRes.headers.location.slice(0, 60) : '') + (sc.length ? '  Cookies: ' + sc.join(',') : ''));
-      const out = Object.assign({}, upRes.headers);
-      delete out['set-cookie'];
-      delete out['x-frame-options'];
-      delete out['content-security-policy'];
-      delete out['strict-transport-security'];
-      if (auth) delete out['www-authenticate'];   // Zugang hinterlegt: keine Anmelde-Abfrage im Browser
-      const hn = String(req.headers.host || 'localhost').split(':')[0];
-      if (out.location) out.location = rewrite(out.location, hn);
-      const type = String(out['content-type'] || '');
-      if (/text|javascript|json|xml/.test(type)) {
-        const chunks = [];
-        upRes.on('data', d => chunks.push(d));
-        upRes.on('end', () => {
-          let body = rewrite(Buffer.concat(chunks).toString('latin1'), hn);
-          const buf = Buffer.from(body, 'latin1');
-          delete out['transfer-encoding'];
-          out['content-length'] = buf.length;
-          res.writeHead(upRes.statusCode, out); res.end(buf);
-        });
-      } else {
-        res.writeHead(upRes.statusCode, out); upRes.pipe(res);
-      }
+    const chunks = [];
+    req.on('data', d => chunks.push(d));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      let tries = 0;
+      const handle = (upRes, err) => {
+        if (err) { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('C.M.I. ' + h.name + ' nicht erreichbar: ' + err.message); }
+        const ch = upRes.statusCode === 401 && h.benutzer ? parseChallenge(upRes.headers['www-authenticate']) : null;
+        if (ch && tries++ < 1) { upRes.resume(); challenge = ch; return send(req.method, req.url, headers, body, handle); }
+        storeCookies(id, upRes.headers['set-cookie']);
+        const sc = [].concat(upRes.headers['set-cookie'] || []).map(c => c.split('=')[0]);
+        const wa = upRes.headers['www-authenticate'];
+        console.log(h.name + '  ' + req.method + ' ' + req.url.slice(0, 60) + '  ->  ' + upRes.statusCode +
+          (wa ? '  Anmeldung verlangt: ' + String(wa).slice(0, 40) : '') +
+          (upRes.headers.location ? '  weiter zu ' + upRes.headers.location.slice(0, 60) : '') + (sc.length ? '  Cookies: ' + sc.join(',') : ''));
+        const out = Object.assign({}, upRes.headers);
+        delete out['set-cookie'];
+        delete out['x-frame-options'];
+        delete out['content-security-policy'];
+        delete out['strict-transport-security'];
+        if (h.benutzer) delete out['www-authenticate'];   // Zugang hinterlegt: keine Anmelde-Abfrage im Browser
+        const hn = String(req.headers.host || 'localhost').split(':')[0];
+        if (out.location) out.location = rewrite(out.location, hn);
+        const type = String(out['content-type'] || '');
+        if (/text|javascript|json|xml/.test(type)) {
+          const parts = [];
+          upRes.on('data', d => parts.push(d));
+          upRes.on('end', () => {
+            const buf = Buffer.from(rewrite(Buffer.concat(parts).toString('latin1'), hn), 'latin1');
+            delete out['transfer-encoding'];
+            out['content-length'] = buf.length;
+            res.writeHead(upRes.statusCode, out); res.end(buf);
+          });
+        } else {
+          res.writeHead(upRes.statusCode, out); upRes.pipe(res);
+        }
+      };
+      send(req.method, req.url, headers, body, handle);
     });
-    up.on('error', e => { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); res.end('C.M.I. ' + h.name + ' nicht erreichbar: ' + e.message); });
-    req.pipe(up);
   });
+
+  // Selbsttest beim Start: zeigt im Fenster, wie der C.M.I. antwortet
+  server.selbsttest = () => {
+    const u = target.pathname + target.search;
+    let tries = 0;
+    const done = (r, err) => {
+      if (err) return console.log('[Test] ' + h.name + ': nicht erreichbar (' + err.message + ')');
+      const ch = r.statusCode === 401 && h.benutzer ? parseChallenge(r.headers['www-authenticate']) : null;
+      if (ch && tries++ < 1) { r.resume(); challenge = ch; return send('GET', u, { host: target.host, 'accept-encoding': 'identity' }, Buffer.alloc(0), done); }
+      storeCookies(id, r.headers['set-cookie']);
+      const p = []; r.on('data', d => p.push(d));
+      r.on('end', () => {
+        const txt = Buffer.concat(p).toString('latin1').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+        console.log('[Test] ' + h.name + ': ' + r.statusCode + (r.headers['www-authenticate'] ? '  Anmeldeart: ' + String(r.headers['www-authenticate']).split(' ')[0] : '') +
+          (challenge ? '  (Digest)' : h.benutzer ? '  (Basic)' : '') + '  Text: ' + txt);
+      });
+    };
+    send('GET', u, { host: target.host, 'accept-encoding': 'identity', cookie: cookieHeader(id) }, Buffer.alloc(0), done);
+  };
+  return server;
 }
 
 // ---------- Übersichtsseite ----------
@@ -126,5 +185,6 @@ http.createServer((req, res) => {
 
 cfg.hallen.forEach((h, i) => {
   const port = PORT + 1 + i, id = 'h' + i;
-  makeProxy(h, id, port).listen(port, BIND, () => console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url));
+  const srv = makeProxy(h, id, port);
+  srv.listen(port, BIND, () => { console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url); setTimeout(srv.selbsttest, 500 + i * 300); });
 });
