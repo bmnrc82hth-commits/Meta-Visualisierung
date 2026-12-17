@@ -64,3 +64,6 @@ Die Beschriftungen stehen als Text in `hallen/<halle>/1.cgi` (z. B. `Wärmepumpe
 Das Eingabefenster des C.M.I. erscheint im MTF-Design. Auswahlwerte (z. B. EIN/AUS) kommen als eigenes Dropdown, beim Feld Sommer/Winter beschriftet mit „Winter“/„Sommer“. Gesendet wird unverändert der Originalwert des C.M.I.; nur die Anzeige ist angepasst.
 
 ![Eingabefenster](docs/dialog.png)
+
+## Übersicht ohne Anmeldung (Testbetrieb, Ordner `server/`)
+Kleiner Node.js-Server für den Laptop: meldet sich stellvertretend bei allen C.M.I. an und liefert die Übersicht unter `http://localhost:8080`. Anleitung: [server/LIESMICH.md](server/LIESMICH.md).

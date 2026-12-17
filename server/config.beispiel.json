@@ -1,0 +1,11 @@
+{
+  "port": 8080,
+  "nurDieserRechner": true,
+  "hallen": [
+    { "name": "Meta Art 1",     "url": "https://cmi097916.cmi.ta.co.at/webi/schema.html#1", "benutzer": "", "passwort": "" },
+    { "name": "Meta Art 2",     "url": "https://cmi097918.cmi.ta.co.at/webi/schema.html#1", "benutzer": "", "passwort": "" },
+    { "name": "Meta Hall",      "url": "https://cmi097915.cmi.ta.co.at/webi/schema.html#1", "benutzer": "", "passwort": "" },
+    { "name": "Meta Cube",      "url": "https://cmi097917.cmi.ta.co.at/webi/schema.html#1", "benutzer": "", "passwort": "" },
+    { "name": "Meta Wagenwerk", "url": "https://cmi097919.cmi.ta.co.at/webi/schema.html#1", "benutzer": "", "passwort": "" }
+  ]
+}
