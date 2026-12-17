@@ -46,7 +46,9 @@ function cookieHeader(id) {
   return Object.keys(jar).map(k => k + '=' + jar[k]).join('; ');
 }
 // Adressen aller C.M.I. -> lokale Ports (damit Links zwischen den Hallen auch über den Server laufen)
-const PORTAL = (cfg.portal || 'https://cmi.ta.co.at').replace(/\/+$/, '');
+const PORTAL_START = cfg.portal || 'https://cmi.ta.co.at/portal/ta/overview/';
+const PORTAL = new URL(PORTAL_START).origin;
+const LOGIN = cfg.webportal || (cfg.hallen.find(h => h.benutzer) || {});   // { benutzer, passwort } für die automatische Anmeldung
 const PORTAL_PORT = PORT + 1 + cfg.hallen.length;
 const ORIGINS = cfg.hallen.map((h, i) => { const u = new URL(h.url); return [u.protocol + '//' + u.host, PORT + 1 + i]; })
   .concat([[PORTAL, PORTAL_PORT]]);
@@ -167,6 +169,7 @@ function makeProxy(h, id, port) {
         const txt = Buffer.concat(p).toString('latin1').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
         const line = '[Test] ' + h.name + ': ' + r.statusCode + (r.headers['www-authenticate'] ? '  Anmeldeart: ' + String(r.headers['www-authenticate']).split(' ')[0] : '') +
           (challenge ? '  (Digest)' : h.benutzer ? '  (Basic)' : '') + '  Text: ' + txt;
+        if (r.statusCode === 401 && id !== 'portal') autoLogin(() => {});
         if (!leise || line !== lastTest) console.log(line + (leise ? '  (' + new Date().toLocaleTimeString() + ')' : ''));
         lastTest = line;
       });
@@ -174,6 +177,118 @@ function makeProxy(h, id, port) {
     send('GET', u, { host: target.host, 'accept-encoding': 'identity', cookie: cookieHeader(id) }, Buffer.alloc(0), done);
   };
   return server;
+}
+
+// ---------- Automatische Anmeldung im TA-Webportal ----------
+// Holt die Anmeldeseite, sucht das Formular mit Passwortfeld, füllt Benutzer/Passwort aus,
+// schickt es ab und öffnet danach jede Halle einmal, damit alle Sitzungs-Cookies gespeichert sind.
+const HOSTJAR = {};
+cfg.hallen.forEach((h, i) => { HOSTJAR[new URL(h.url).host] = 'h' + i; });
+HOSTJAR[new URL(PORTAL).host] = 'portal';
+function jarFor(u) { return HOSTJAR[u.host] || ('x:' + u.host); }
+
+function req2(method, url, body, extra, cb, hops) {
+  hops = hops || 0;
+  const u = new URL(url);
+  const lib = u.protocol === 'https:' ? https : http;
+  const hd = Object.assign({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MTF-Uebersicht', 'accept': 'text/html,application/xhtml+xml,*/*', 'accept-encoding': 'identity', 'accept-language': 'de-AT,de;q=0.9' }, extra || {});
+  const ck = cookieHeader(jarFor(u)); if (ck) hd.cookie = ck;
+  if (body) { hd['content-type'] = hd['content-type'] || 'application/x-www-form-urlencoded'; hd['content-length'] = Buffer.byteLength(body); }
+  const r = lib.request({ protocol: u.protocol, hostname: u.hostname, port: u.port || undefined, method, path: u.pathname + u.search, headers: hd }, res => {
+    storeCookies(jarFor(u), res.headers['set-cookie']);
+    const parts = []; res.on('data', d => parts.push(d));
+    res.on('end', () => {
+      const loc = res.headers.location;
+      if (loc && res.statusCode >= 300 && res.statusCode < 400 && hops < 12) {
+        const next = new URL(loc, u).toString();
+        const keep = res.statusCode === 307 || res.statusCode === 308;
+        return req2(keep ? method : 'GET', next, keep ? body : null, { referer: url }, cb, hops + 1);
+      }
+      cb(null, { status: res.statusCode, url, text: Buffer.concat(parts).toString('utf8') });
+    });
+  });
+  r.on('error', e => cb(e));
+  r.setTimeout(20000, () => r.destroy(new Error('Zeitüberschreitung')));
+  r.end(body || undefined);
+}
+const get2 = (url, cb) => req2('GET', url, null, null, cb);
+const attr = (tag, n) => { const m = new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag); return m ? (m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4]) : null; };
+const unent = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+function findLoginForm(html) {
+  const forms = html.match(/<form[\s\S]*?<\/form>/gi) || [];
+  for (const f of forms) {
+    if (!/type\s*=\s*["']?password/i.test(f)) continue;
+    const open = /<form[^>]*>/i.exec(f)[0];
+    const inputs = (f.match(/<input[^>]*>/gi) || []).map(t => ({ name: attr(t, 'name'), type: (attr(t, 'type') || 'text').toLowerCase(), value: unent(attr(t, 'value') || ''), checked: /\schecked/i.test(t) }));
+    (f.match(/<button[^>]*>/gi) || []).forEach(t => { if (attr(t, 'name') && (attr(t, 'type') || 'submit').toLowerCase() === 'submit') inputs.push({ name: attr(t, 'name'), type: 'submit', value: unent(attr(t, 'value') || '') }); });
+    return { action: unent(attr(open, 'action') || ''), method: (attr(open, 'method') || 'post').toUpperCase(), inputs };
+  }
+  return null;
+}
+let loginLaeuft = false, letzterLogin = 0, warten = [];
+function autoLogin(fertig) {
+  fertig = fertig || (() => {});
+  if (!LOGIN.benutzer) { console.log('[Anmeldung] kein Benutzer in config.json'); return fertig(); }
+  if (loginLaeuft) return warten.push(fertig);
+  if (Date.now() - letzterLogin < 90 * 1000) return fertig();
+  loginLaeuft = true; letzterLogin = Date.now(); warten = [fertig];
+  const ende = msg => { if (msg) console.log('[Anmeldung] ' + msg); loginLaeuft = false; const w = warten; warten = []; w.forEach(f => f()); };
+  get2(PORTAL_START, (e, r) => {
+    if (e) return ende('Webportal nicht erreichbar: ' + e.message);
+    const form = findLoginForm(r.text);
+    if (!form) { console.log('[Anmeldung] kein Anmeldeformular gefunden (Status ' + r.status + ', Seite ' + r.url + ') - evtl. schon angemeldet'); return hallenOeffnen(r, ende); }
+    let userSet = false, pwSet = false;
+    const pairs = [];
+    form.inputs.forEach(i => {
+      if (!i.name) return;
+      let v = i.value;
+      if (i.type === 'password') { if (pwSet) return; v = LOGIN.passwort || ''; pwSet = true; }
+      else if (!userSet && /^(text|email)$/.test(i.type)) { v = LOGIN.benutzer; userSet = true; }
+      else if (i.type === 'checkbox' || i.type === 'radio') { if (!i.checked && !/remember|stay|keep|angemeldet|merken|persist/i.test(i.name)) return; v = i.value || 'on'; }
+      else if (i.type === 'submit' || i.type === 'image' || i.type === 'button' || i.type === 'reset') { if (pairs.some(p => p.sub)) return; pairs.push({ k: i.name, v, sub: true }); return; }
+      pairs.push({ k: i.name, v });
+    });
+    const action = new URL(form.action || r.url, r.url).toString();
+    console.log('[Anmeldung] Formular ' + form.method + ' ' + action + '  Felder: ' + pairs.map(p => p.k).join(', '));
+    const body = pairs.map(p => encodeURIComponent(p.k) + '=' + encodeURIComponent(p.v)).join('&');
+    const done = (e2, r2) => {
+      if (e2) return ende('Fehler beim Anmelden: ' + e2.message);
+      const nochLogin = !!findLoginForm(r2.text);
+      console.log('[Anmeldung] Antwort ' + r2.status + '  Seite ' + r2.url + (nochLogin ? '  -> Anmeldeformular kommt wieder (Benutzer/Passwort falsch?)' : '  -> angemeldet'));
+      const fehler = /(falsch|ung(ü|&uuml;)ltig|invalid|incorrect|fehlgeschlagen)[^<]{0,80}/i.exec(r2.text);
+      if (nochLogin && fehler) console.log('[Anmeldung] Meldung: ' + fehler[0].replace(/\s+/g, ' '));
+      get2(PORTAL_START, (e3, r3) => hallenOeffnen(r3 || r2, ende));
+    };
+    if (form.method === 'GET') { const a = new URL(action); a.search = body; get2(a.toString(), done); }
+    else req2('POST', action, body, { referer: r.url, origin: PORTAL }, done);
+  });
+}
+function hallenOeffnen(seite, ende) {
+  // Links aus dem Webportal zu den Hallen (falls das Portal z.B. einen Anmelde-Schlüssel im Link mitgibt)
+  const links = [];
+  const html = (seite && seite.text) || '';
+  (html.match(/(href|src|data-[\w-]+)\s*=\s*["'][^"']+["']/gi) || []).forEach(m => {
+    const v = unent(m.replace(/^[^=]+=\s*["']|["']$/g, ''));
+    try { const u = new URL(v, seite.url); if (HOSTJAR[u.host] && HOSTJAR[u.host] !== 'portal') links.push(u.toString()); } catch (e) {}
+  });
+  const todo = Array.from(new Set(links)).concat(cfg.hallen.map(h => h.url.split('#')[0]));
+  let n = 0;
+  const weiter = () => {
+    if (n >= todo.length) {
+      const ck = Object.keys(jars.alle || {});
+      return ende('fertig. Gemeinsame Cookies: ' + (ck.length ? ck.join(',') : 'keine') + '  Portal-Cookies: ' + Object.keys(jars.portal || {}).join(','));
+    }
+    const url = todo[n++];
+    get2(url, (e, r) => {
+      if (!e && n > todo.length - cfg.hallen.length) {
+        const h = cfg.hallen[n - 1 - (todo.length - cfg.hallen.length)];
+        const txt = r.text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50);
+        console.log('[Anmeldung] ' + h.name + ': ' + r.status + '  ' + txt);
+      }
+      weiter();
+    });
+  };
+  weiter();
 }
 
 // ---------- Übersichtsseite ----------
@@ -184,7 +299,7 @@ function overviewHtml() {
     return "  { name: " + JSON.stringify(h.name) + ", url: 'http://' + location.hostname + ':" + (PORT + 1 + i) + "' + " + JSON.stringify(p.pathname + p.search + p.hash) + " }";
   }).join(',\n');
   html = html.replace('<span class="hint">', '<a class="btn" id="mtflogin" target="_blank" rel="noopener">Anmelden (Webportal)</a>' +
-    '<script>document.getElementById("mtflogin").href = "http://" + location.hostname + ":' + PORTAL_PORT + '/";</script>\n  <span class="hint">');
+    '<script>document.getElementById("mtflogin").href = "http://" + location.hostname + ":' + PORTAL_PORT + '' + JSON.stringify(new URL(PORTAL_START).pathname).slice(1, -1) + '";</script>\n  <span class="hint">');
   return html.replace(/var HALLEN = \[[\s\S]*?\];/, 'var HALLEN = [\n' + list + '\n];');
 }
 
@@ -198,7 +313,8 @@ http.createServer((req, res) => {
 cfg.hallen.forEach((h, i) => {
   const port = PORT + 1 + i, id = 'h' + i;
   const srv = makeProxy(h, id, port);
-  srv.listen(port, BIND, () => { console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url); setTimeout(() => srv.selbsttest(false), 500 + i * 300); });
+  srv.listen(port, BIND, () => { console.log(h.name + ':  http://localhost:' + port + '  ->  ' + h.url); });
+  setTimeout(() => autoLogin(() => srv.selbsttest(false)), 300);
   setInterval(() => srv.selbsttest(true), 4 * 60 * 1000);   // hält die Anmeldung wach
 });
 

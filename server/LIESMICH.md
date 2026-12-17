@@ -26,14 +26,15 @@ sich die Anmeldung (Datei `anmeldungen.json`) – danach braucht es niemand mehr
 - `config.json` und `anmeldungen.json` enthalten Zugangsdaten: nicht weitergeben,
   nicht hochladen (sind in `.gitignore` ausgeschlossen).
 
-## Anmeldung über das TA-Webportal (PHP-Sitzung)
+## Anmeldung über das TA-Webportal (automatisch)
 
-Die C.M.I.s verlangen eine Webportal-Anmeldung (Sitzungs-Cookie). Einmalig:
+Beim Start meldet sich der Server selbst im TA-Webportal an (Adresse `portal` in config.json,
+Benutzer/Passwort von den Hallen) und öffnet danach jede Halle einmal. Im Fenster steht dazu:
 
-1. Server starten, in der Übersicht oben auf **„Anmelden (Webportal)“** klicken (oder http://localhost:8086 öffnen).
-2. Dort mit dem Webportal-Zugang anmelden und **jede Halle einmal öffnen**.
-3. Der Server merkt sich die Anmeldung (anmeldungen.json) und frischt sie alle 4 Minuten auf.
-   Danach zeigt die Übersicht alle Hallen ohne weitere Anmeldung.
+    [Anmeldung] Formular POST ...  Felder: ...      (nur Feldnamen, nie das Passwort)
+    [Anmeldung] Antwort 200 ... -> angemeldet
+    [Anmeldung] Meta Hall: 200 ...
 
-Optional in config.json: `"portal": "https://…"` falls das Webportal eine andere Adresse hat
-(Standard: https://cmi.ta.co.at).
+Läuft eine Sitzung ab (401), meldet er sich automatisch neu an. Alle 4 Minuten wird die Sitzung wachgehalten.
+Falls die automatische Anmeldung nicht klappt: oben in der Übersicht „Anmelden (Webportal)“ klicken,
+dort anmelden und jede Halle einmal öffnen – der Server übernimmt dann diese Anmeldung.
